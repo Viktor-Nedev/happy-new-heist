@@ -1,5 +1,7 @@
 # Happy New Heist
 
+![Happy New Heist](docs/cover.png)
+
 **Every New Year's Eve, for exactly ten seconds, nobody is watching.**
 
 A mobile-portrait browser game for [Slapjam #4](https://itch.io/jam/slapjam-ai-4), theme: *10 Seconds*.
@@ -11,6 +13,8 @@ You are a raccoon with one job a year. While the whole city counts down to midni
 - **Then watch it for real.** The finished heist plays back in one ten-second take, the crowd counting down and the band growing with everything you stole.
 
 Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026.
+
+![Drawing the path, the replay, the morning paper and the last job](docs/screens.jpg)
 
 ## Controls
 

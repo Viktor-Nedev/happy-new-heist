@@ -30,7 +30,7 @@ class Screen {
 }
 
 export class Loading extends Screen {
-  constructor(app) { super(app); this.n = 0; this.of = 56; }
+  constructor(app) { super(app); this.n = 0; this.of = 51; }
   expect(n) { this.of += n; }
   tick() { this.n++; }
   draw(g) {

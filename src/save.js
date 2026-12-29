@@ -1,6 +1,6 @@
 // Progress. itch.io runs games in a third-party frame where storage may be blocked, so every access can fail.
 import { LEVELS } from './levels.js';
-const KEY = 'happy-new-heist';
+const KEY = 'happy-new-heist' + (import.meta.env.DEV && location.search.includes('test') ? '-test' : '');
 const data = { loot: {}, best: {}, muted: false, finished: false };
 try { Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* play without saving */ }
 

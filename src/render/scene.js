@@ -3,7 +3,7 @@ import { TILE, COLS, ROWS, W, H, WATCHERS, raycast, laserOn, laserSoon } from '.
 import { WORLDS } from '../levels.js';
 import { sprite, stamp } from '../assets.js';
 
-const RISE = 34; // how tall walls look
+const RISE = 28; // how tall walls look
 const TAU = Math.PI * 2;
 
 const THEME = [
@@ -112,7 +112,7 @@ export class Scene {
     this.ground(g, v);
 
     const list = [];
-    this.rows.forEach((c, r) => { if (L.def.map[r].includes('#')) list.push([(r + 1) * TILE - 2, () => g.drawImage(c, 0, r * TILE - RISE, W, TILE + RISE)]); });
+    this.rows.forEach((c, r) => { if (L.def.map[r].includes('#')) list.push([(r + 1) * TILE - 2, () => g.drawImage(c, 0, r * TILE - (r === ROWS - 1 ? 0 : RISE), W, TILE + RISE)]); });
     for (const n of this.lanterns) list.push([n.base - 1, () => stamp(g, 'dev.lantern', n.x, n.y + 14, 30)]);
     for (const p of L.props) this.prop(g, p, list, v);
     L.doors.forEach((d, i) => this.door(g, d, i, list, v));
@@ -289,7 +289,7 @@ export class Scene {
 
   // --------------------------------------------------------------------------------- light
   cone(type, x, y, a, s) {
-    const { range, half } = WATCHERS[type], pts = [], n = type === 'owl' ? 16 : 26;
+    const { range, half } = WATCHERS[type], pts = [], n = type === 'owl' ? 24 : 40;
     for (let i = 0; i <= n; i++) {
       const b = a - half + (2 * half * i) / n, d = raycast(this.L, s, x, y, b, range);
       pts.push(x + Math.cos(b) * d, y + Math.sin(b) * d);
@@ -306,7 +306,7 @@ export class Scene {
     if (lit < 1) {
       d.globalCompositeOperation = 'source-over';
       d.clearRect(0, 0, W, H);
-      d.fillStyle = `rgba(9,12,46,${0.66 * (1 - lit)})`;
+      d.fillStyle = `rgba(9,14,52,${0.5 * (1 - lit)})`;
       d.fillRect(0, 0, W, H);
       d.globalCompositeOperation = 'destination-out';
       const glow = (x, y, r, a) => {

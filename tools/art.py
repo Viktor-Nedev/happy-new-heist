@@ -1,0 +1,201 @@
+"""Turns the raw images in art-raw/ into game sprites.
+
+    python tools/art.py install            every image that is there
+    python tools/art.py install raccoon    only this one
+    python tools/art.py status             what is still missing
+
+Sheets are drawn on a flat purple backdrop. Image generators never keep the grid exactly, so the sheet is
+not chopped into equal cells: every connected shape is found first and handed to the cell it belongs to.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from remove_bg import cut  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW, OUT = ROOT / 'art-raw', ROOT / 'public' / 'assets'
+GUARD = ['run_r0', 'run_r1', 'run_d0', 'run_d1', 'run_u0', 'run_u1', 'alert', 'party']
+
+
+def props(world): return dict(grid=(4, 2), cells=[f'{world}.{i}' for i in range(8)], px=300)
+
+
+# px: longest side of one finished sprite. body=True keeps one common scale for all poses of a character.
+PLAN = {
+    'raccoon': dict(grid=(4, 2), cells=['raccoon.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True),
+    'bulldog': dict(grid=(4, 2), cells=['bulldog.' + c for c in GUARD], px=280, body=True),
+    'treasures': dict(grid=(4, 3), cells=[f'loot.{y}' for y in range(2015, 2027)], px=380),
+    'devices': dict(grid=(4, 3), cells=['dev.' + c for c in 'coin gift key manhole door_shut door_open laser plate clock box lever lantern'.split()], px=220),
+    'props-bakery': props('bakery'),
+    'floor-bakery': dict(floor='floor.bakery'),
+    'logo': dict(one='logo', px=1100),
+    'title-bg': dict(full='title-bg', px=1700),
+    'hero': dict(one='hero', px=950),
+    'owl': dict(grid=(2, 2), cells=['owl.front', 'owl.right', 'owl.back', 'owl.alert'], px=260, body=True),
+    'props-museum': props('museum'),
+    'floor-museum': dict(floor='floor.museum'),
+    'goose': dict(grid=(4, 2), cells=['goose.' + c for c in GUARD], px=280, body=True),
+    'props-tower': props('tower'),
+    'floor-tower': dict(floor='floor.tower'),
+    'newspaper': dict(one='newspaper', px=1000),
+    'ui-icons': dict(grid=(4, 3), cells=['ui.' + c for c in 'play rewind wait home sound mute star star_empty lock next watch hand'.split()], px=170),
+    'ending': dict(full='ending', px=1700),
+}
+
+
+def find(name):
+    for ext in ('png', 'jpg', 'jpeg', 'webp'):
+        p = RAW / f'{name}.{ext}'
+        if p.exists():
+            return p
+    return None
+
+
+def split(sheet, cols, rows):
+    """RGBA sheet -> one RGBA image per cell (or None), plus warnings."""
+    a = np.asarray(sheet)[..., 3]
+    h, w = a.shape
+    # label on a half-size mask with a small dilation so that pompoms and paws stay with their owner
+    small = np.asarray(Image.fromarray((a > 60).astype(np.uint8) * 255).resize((w // 2, h // 2), Image.BOX)) > 90
+    lab, n = ndimage.label(ndimage.binary_dilation(small, iterations=2), np.ones((3, 3)))
+    if not n:
+        return [None] * (cols * rows), ['nothing left after removing the backdrop']
+    idx = np.arange(1, n + 1)
+    area = ndimage.sum(small, lab, idx)
+    mid = np.array(ndimage.center_of_mass(small + 1e-9, lab, idx)) * 2
+    boxes = ndimage.find_objects(lab)
+    cell_w, cell_h = w / cols, h / rows
+    grid = np.array([[(r + 0.5) * cell_h, (c + 0.5) * cell_w] for r in range(rows) for c in range(cols)])
+    big = area > max(area.max() * 0.06, 60)
+    warn, owner = [], np.zeros(n, int) - 1
+    for _ in range(4):  # let the grid drift towards where the drawings really are
+        for i in np.nonzero(big)[0]:
+            owner[i] = np.argmin((((mid[i] - grid) / (cell_h, cell_w)) ** 2).sum(1))
+        for k in range(len(grid)):
+            mine = np.nonzero(big & (owner == k))[0]
+            if len(mine):
+                grid[k] = 0.5 * grid[k] + 0.5 * np.average(mid[mine], axis=0, weights=area[mine])
+    for i in np.nonzero(big)[0]:
+        bw = (boxes[i][1].stop - boxes[i][1].start) * 2
+        bh = (boxes[i][0].stop - boxes[i][0].start) * 2
+        if bw > cell_w * 1.45 or bh > cell_h * 1.45:
+            warn.append(f'two drawings touch near cell {owner[i] + 1}')
+    # small bits go to the nearest big drawing, but only when they are close to it
+    for i in np.nonzero(~big)[0]:
+        y, x = mid[i]
+        best, dist = -1, 1e9
+        for j in np.nonzero(big)[0]:
+            b = boxes[j]
+            d = np.hypot(max(b[0].start * 2 - y, 0, y - b[0].stop * 2), max(b[1].start * 2 - x, 0, x - b[1].stop * 2))
+            if d < dist:
+                best, dist = j, d
+        if dist < min(cell_w, cell_h) * 0.12:
+            owner[i] = owner[best]
+    full = np.asarray(Image.fromarray(lab.astype(np.int32)).resize((w, h), Image.NEAREST))
+    look = np.concatenate([[-1], owner])
+    who = look[full]
+    rgba = np.asarray(sheet)
+    out = []
+    for k in range(cols * rows):
+        m = who == k
+        if m.sum() < 80:
+            out.append(None)
+            warn.append(f'cell {k + 1} is empty')
+            continue
+        cell = rgba.copy()
+        cell[..., 3] = np.where(m, a, 0)
+        ys, xs = np.nonzero(cell[..., 3] > 20)
+        out.append(Image.fromarray(cell[max(0, ys.min() - 2):ys.max() + 3, max(0, xs.min() - 2):xs.max() + 3], 'RGBA'))
+    return out, warn
+
+
+def store(img, name, manifest, **extra):
+    file = name.replace('.', '-') + '.webp'
+    img.save(OUT / file, quality=88, method=6)
+    al = np.asarray(img)[..., 3].astype(float) if img.mode == 'RGBA' else None
+    rec = dict(file=file, w=img.width, h=img.height, **extra)
+    if al is not None:
+        rec['ax'] = round(float((al.sum(0) * np.arange(img.width)).sum() / al.sum() / img.width), 3)
+    manifest[name] = rec
+
+
+def seam(img):
+    """How visible the joint is when the texture repeats, against ordinary neighbouring pixels."""
+    a = np.asarray(img.convert('RGB'), float)
+    edge = np.abs(a[:, 0] - a[:, -1]).mean() + np.abs(a[0] - a[-1]).mean()
+    inside = np.abs(np.diff(a, axis=1)).mean() + np.abs(np.diff(a, axis=0)).mean()
+    return edge / (inside + 1)
+
+
+def install(name, manifest):
+    src, p = find(name), PLAN[name]
+    img = Image.open(src)
+    notes = []
+    if 'full' in p:
+        img = img.convert('RGB')
+        img.thumbnail((p['px'], p['px']), Image.LANCZOS)
+        store(img, p['full'], manifest)
+    elif 'floor' in p:
+        img = img.convert('RGB').resize((512, 512), Image.LANCZOS)
+        q = seam(img)
+        if q > 3:
+            notes.append(f'the edges do not repeat cleanly (seam {q:.1f})')
+        store(img, p['floor'], manifest)
+    elif 'one' in p:
+        out, _ = cut(img, max_px=p['px'])
+        store(out, p['one'], manifest)
+    else:
+        sheet, key = cut(img, no_trim=True, max_px=0)
+        if np.linalg.norm(key - np.array([128, 0, 255])) > 120:
+            notes.append(f'the backdrop is not purple: {key.astype(int).tolist()}')
+        cells, warn = split(sheet, *p['grid'])
+        notes += warn
+        got = [c for c in cells if c]
+        scale = min(1, p['px'] / max(max(c.size) for c in got)) if p.get('body') and got else None
+        body = float(np.median([c.height for c in cells[:6] if c])) * scale if scale else None
+        for cell, label in zip(cells, p['cells']):
+            if cell is None:
+                continue
+            k = scale or min(1, p['px'] / max(cell.size))
+            cell = cell.resize((max(1, round(cell.width * k)), max(1, round(cell.height * k))), Image.LANCZOS)
+            store(cell, label, manifest, **({'u': round(body, 1)} if body else {}))
+    print(f"{'!!' if notes else 'ok'} {name:<14} {'; '.join(notes)}")
+
+
+def contact(manifest):
+    names = [n for n in manifest if not n.startswith(('title', 'ending', 'floor'))]
+    if not names:
+        return
+    cols, s = 10, 130
+    out = Image.new('RGB', (cols * s, -(-len(names) // cols) * (s + 16)), (58, 74, 104))
+    d = ImageDraw.Draw(out)
+    for i, n in enumerate(names):
+        im = Image.open(OUT / manifest[n]['file']).convert('RGBA')
+        im.thumbnail((s - 8, s - 8))
+        x, y = (i % cols) * s, (i // cols) * (s + 16)
+        out.paste(im, (x + (s - im.width) // 2, y + (s - im.height) // 2), im)
+        d.text((x + 4, y + s), n, fill=(255, 255, 255))
+    out.save(RAW / '_contact.png')
+
+
+if __name__ == '__main__':
+    cmd, *only = sys.argv[1:] or ['status']
+    if cmd == 'status':
+        for n in PLAN:
+            print('ok ' if find(n) else ' . ', n)
+    else:
+        OUT.mkdir(parents=True, exist_ok=True)
+        mf = OUT / 'manifest.json'
+        manifest = json.loads(mf.read_text()) if mf.exists() else {}
+        for n in only or PLAN:
+            if find(n):
+                install(n, manifest)
+        mf.write_text(json.dumps(manifest, indent=1), encoding='utf-8')
+        contact(manifest)
+        print(len(manifest), 'sprites')

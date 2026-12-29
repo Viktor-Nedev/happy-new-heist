@@ -3,6 +3,7 @@ import { compile, idle, STEPS, W, H } from './sim.js';
 import { LEVELS } from './levels.js';
 import { Scene, heading } from './render/scene.js';
 import { Sparks, Fireworks } from './render/fx.js';
+import { drawCity } from './render/sky.js';
 import { text, digits, pill, GOLD, CREAM, CORAL } from './render/ui.js';
 import { play, events, midnight, Band } from './audio/engine.js';
 
@@ -83,7 +84,7 @@ export class Replay {
     const z = this.t < 0 ? full : gone ? full : 1.62, vh = this.app.H / this.cam.z, vw = W / this.cam.z;
     const e = 1 - Math.exp(-dt * (gone ? 1.6 : 3.2));
     this.cam.z += (z - this.cam.z) * e;
-    const tx = Math.max(vw / 2, Math.min(W - vw / 2, this.last[0])), ty = vh >= H ? H / 2 : Math.max(vh / 2 - 60 / this.cam.z, Math.min(H - vh / 2 + 60 / this.cam.z, this.last[1]));
+    const tx = Math.max(vw / 2, Math.min(W - vw / 2, this.last[0])), head = 330 / this.cam.z, ty = vh >= H ? H / 2 - (gone ? 0 : 60) : Math.max(vh / 2 - head, Math.min(H - vh / 2 + 110 / this.cam.z, this.last[1] - 70 / this.cam.z));
     const f = 1 - Math.exp(-dt * 7);
     this.cam.x += (tx - this.cam.x) * f; this.cam.y += (ty - this.cam.y) * f;
     if (this.t >= 10) this.strike();
@@ -95,8 +96,8 @@ export class Replay {
     this.band.stop(0.1);
     midnight(this.def.world);
     this.fx.confetti(720, 130);
-    for (let i = 0; i < 3; i++) this.sky.boom(150 + i * 210, 260 + (i % 2) * 130, ['#ffd166', '#ff6b57', '#5fd6c4'][i], 1.2);
-    this.next = 0.35;
+    play('boom', { gain: 0.6 });
+    this.next = 1.0;
   }
 
   partyTime(dt) {
@@ -104,30 +105,43 @@ export class Replay {
     const full = Math.max(1, this.app.H / H), e = 1 - Math.exp(-dt * 6);
     this.cam.z += (full - this.cam.z) * e; this.cam.x += (W / 2 - this.cam.x) * e; this.cam.y += (H / 2 - this.cam.y) * e;
     this.next -= dt;
-    if (this.next <= 0 && this.party < 4.2) { this.sky.launch(80 + Math.random() * 560, this.app.H + 10, 130 + Math.random() * 420); this.next = 0.16 + Math.random() * 0.26; }
-    if (this.party > 5.2) this.finish();
+    // the crowd cheers downstairs for a moment, then the camera flies up over the roofs
+    if (this.party > 1.0 && this.next <= 0 && this.party < 5.2) {
+      this.sky.launch(60 + Math.random() * 600, this.app.H * 0.78, 90 + Math.random() * 430);
+      this.next = 0.13 + Math.random() * 0.24;
+    }
+    if (this.party > 6.4) this.finish();
   }
 
   draw(g) {
     const { app } = this, n = this.n, s = this.hist[n], q = this.party ? 0 : Math.max(0, Math.min(1, this.t * 60 - n));
     const nxt = this.hist[Math.min(STEPS, n + 1)], join = nxt.status !== 'gone' && s.status !== 'gone';
-    g.save();
-    g.translate(360, app.H / 2); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
-    const lights = this.party ? Math.min(1, this.party * 6) : 0;
-    this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), moving: n > 0 && n < this.out, party: !!this.party, lights, hole: n >= this.out });
-    this.fx.draw(g);
-    g.restore();
+    const up = this.party ? Math.max(0, Math.min(1, (this.party - 0.85) / 0.9)) : 0, rise = up * up * (3 - 2 * up);
+    if (rise < 1) {
+      g.save();
+      g.translate(360, app.H / 2 + rise * app.H); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
+      const lights = this.party ? Math.min(1, this.party * 8) : 0;
+      this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), moving: n > 0 && n < this.out, party: !!this.party, lights, hole: n >= this.out });
+      this.fx.draw(g);
+      g.restore();
+    }
 
     if (this.party) {
-      g.fillStyle = `rgba(10,14,48,${Math.min(0.5, this.party * 0.7)})`; g.fillRect(0, 0, 720, app.H);
-      this.sky.draw(g, 720, app.H);
-      if (this.party < 0.3) { g.fillStyle = `rgba(255,248,225,${1 - this.party / 0.3})`; g.fillRect(-20, -20, 760, app.H + 40); }
+      if (rise > 0) {
+        g.save(); g.translate(0, (rise - 1) * app.H);
+        g.beginPath(); g.rect(-20, 0, 760, app.H + 1); g.clip();
+        drawCity(g, 720, app.H);
+        g.restore();
+        g.save(); g.globalAlpha = rise; this.sky.draw(g, 720, app.H); g.restore();
+      }
+      if (this.party < 0.35) { g.fillStyle = `rgba(255,248,225,${1 - this.party / 0.35})`; g.fillRect(-20, -20, 760, app.H + 40); }
       const k = Math.min(1, this.party / 0.28), z = 1.8 - 0.8 * k * (2 - k), y = app.H * 0.4;
       g.save(); g.translate(360, y); g.rotate(-0.04 + Math.sin(app.time * 2) * 0.012); g.scale(z, z);
       text(g, 'HAPPY NEW', 0, -96, 96, { color: CREAM, stroke: 24, max: 660 });
       text(g, 'YEAR!', 0, 4, 116, { color: GOLD, stroke: 26 });
-      const roll = Math.max(0, Math.min(1, (this.party - 0.7) / 0.3));
-      text(g, String(this.def.year + (roll > 0.5 && this.def.year < 2026 ? 1 : 0)), 0, 128, 104 * (1 + Math.sin(roll * Math.PI) * 0.3), { color: CORAL, stroke: 24 });
+      const roll = Math.max(0, Math.min(1, (this.party - 1.7) / 0.3)), stuck = this.def.year === 2026;
+      text(g, String(this.def.year + (roll > 0.5 && !stuck ? 1 : 0)), Math.sin(app.time * 50) * (stuck && roll > 0 && roll < 1 ? 8 : 0), 128, 104 * (1 + Math.sin(roll * Math.PI) * 0.3), { color: CORAL, stroke: 24 });
+      if (stuck && this.party > 2.4) text(g, '...wait, where is the ball?', 0, 226, 34, { color: CREAM, stroke: 10 });
       g.restore();
       return;
     }

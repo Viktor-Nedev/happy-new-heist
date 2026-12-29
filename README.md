@@ -12,7 +12,12 @@ You are a raccoon with one job a year. While the whole city counts down to midni
 - **Drag the film strip to rewind.** Guards, doors and music all run backwards. Nobody ever says Game Over.
 - **Then watch it for real.** The finished heist plays back in one ten-second take, the crowd counting down and the band growing with everything you stole.
 
-Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026.
+Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026. Then midnight stops coming, December goes on to the 32nd, the 33rd... and thirteen more jobs lead to the last one: putting it back.
+
+- **A new heist every day**, the same map for everybody, until the end of 2027.
+- **LIVE**: ten real seconds, one take, no rewinding.
+- **Two thieves, one ten seconds**: draw the raccoon, rewind, draw Pip the ferret.
+- **Save the replay** as a video clip, with its music.
 
 ![Drawing the path, the replay, the morning paper and the last job](docs/screens.jpg)
 
@@ -23,6 +28,7 @@ Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026.
 | Draw the path | drag anywhere | |
 | Rewind | hold REWIND or drag the film strip | hold ← |
 | Let time pass | hold WAIT | hold Space |
+| Change thief | DRAW PIP / DRAW RACCOON | Tab |
 | Sound | button, top right | M |
 
 ## Run it
@@ -30,8 +36,9 @@ Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026.
 ```
 npm install
 npm run dev       # http://localhost:5188
-npm test          # simulation tests
-npm run solve     # proves all 12 levels can be won with every star
+npm test          # simulation and ranking server tests
+npm run solve     # proves all 25 missions can be won with every star
+npm run daily     # makes and proves a heist for every day of the year (about 7 minutes)
 npm run pack      # release/happy-new-heist.zip, ready for itch.io
 ```
 

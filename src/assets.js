@@ -1,5 +1,5 @@
 // Sprites cut by tools/art.py. Anything not delivered yet falls back to a simple drawn stand-in.
-const sprites = {};
+export const sprites = {};
 const stand = {};
 
 export async function loadSprites(tick, total) {

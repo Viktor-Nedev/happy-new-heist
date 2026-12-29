@@ -23,8 +23,8 @@ export function midnightText(d) {
 }
 
 export class Replay {
-  constructor(app, { def, live, hist, lines, rec, news }) {
-    Object.assign(this, { app, def, live, lines, news, run: hist });
+  constructor(app, { def, live, hist, lines, rec, news, guest }) {
+    Object.assign(this, { app, def, live, lines, news, guest, run: hist });
     this.L = compile(this.def);
     this.scene = new Scene(this.L, app.k * 1.5);
     this.out = hist.length - 1;
@@ -78,6 +78,7 @@ export class Replay {
     if (this.ended) return;
     this.ended = true;
     play('click');
+    if (this.guest) return this.app.go('daily');
     const go = (movie) => this.app.go('paper', { def: this.def, live: this.live, mask: this.mask, steps: this.out, photo: this.photo, hist: this.run, lines: this.lines, close: this.close.length, movie, news: this.news });
     if (this.clip) { const c = this.clip; this.clip = null; c.stop().then(go, () => go(null)); } else go(null);
   }
@@ -198,7 +199,7 @@ export class Replay {
     const cs = Math.floor((t % 1) * 100);
     digits(g, `23:59:${String(50 + Math.min(9, Math.floor(t)))}.${String(cs).padStart(2, '0')}`, 190, app.H - bar / 2 + 1, 38, { color: CREAM });
     if (Math.floor(app.time * 2) % 2) { g.fillStyle = CORAL; g.beginPath(); g.arc(40, bar / 2, 10, 0, 7); g.fill(); }
-    text(g, `${this.live ? 'LIVE, ONE TAKE' : 'HOW IT REALLY HAPPENED'} \u00b7 ${this.def.date.join(', ')}`, 64, bar / 2 + 1, 25, { align: 'left', color: '#a9c3e6' });
+    text(g, `${this.guest ? `HOW ${this.guest.toUpperCase()} DID IT` : this.live ? 'LIVE, ONE TAKE' : 'HOW IT REALLY HAPPENED'} \u00b7 ${this.guest ? this.def.date[0] : this.def.date.join(', ')}`, 64, bar / 2 + 1, 25, { align: 'left', color: '#a9c3e6' });
     if (this.clip) text(g, 'HAPPY NEW HEIST', 530, app.H - bar / 2 + 1, 32, { color: GOLD });
     else text(g, 'SKIP \u25b8', 640, app.H - bar / 2 + 1, 30, { color: GOLD, alpha: 0.85 });
     if (n >= this.out && t < 9.7) pill(g, this.def.deliver ? 'It is back where it belongs.' : 'Down the hole. Nobody saw a thing.', 360, app.H - bar - 60, 26);

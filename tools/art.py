@@ -47,6 +47,21 @@ PLAN = {
     'newspaper': dict(one='newspaper', px=1000),
     'ui-icons': dict(grid=(4, 3), cells=['ui.' + c for c in 'play rewind wait home sound mute star star_empty lock next watch hand'.split()], px=170),
     'ending': dict(full='ending', px=1700),
+    # the second half: December goes on
+    'ferret': dict(grid=(4, 2), cells=['ferret.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=230, body=True, hip=0.84, rim=6),
+    'nutcracker': dict(grid=(4, 2), cells=['nutcracker.' + c for c in GUARD], px=290, body=True, hip=0.8),
+    'raccoon-bare': dict(grid=(4, 2), cells=['bare.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True, hip=0.82, rim=6),
+    'treasures-2': dict(grid=(4, 3), cells=[f'loot.d{d}' for d in range(32, 44)], px=380),
+    'devices-2': dict(grid=(4, 3), cells=['dev.' + c for c in 'cap tube vent lever_up lever_down keyring stand medal_fast medal_live trophy calendar flame'.split()], px=220),
+    'hats': dict(grid=(4, 3), cells=[f'hat.{i}' for i in range(12)], px=200),
+    'props-police': props('police'),
+    'floor-police': dict(floor='floor.police'),
+    'props-factory': props('factory'),
+    'floor-factory': dict(floor='floor.factory'),
+    'props-bank': props('bank'),
+    'floor-bank': dict(floor='floor.bank'),
+    'ending-2': dict(full='ending-2', px=1700),
+    'calendar-bg': dict(full='calendar-bg', px=1500),
 }
 
 

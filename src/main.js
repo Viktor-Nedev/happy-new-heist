@@ -3,13 +3,13 @@ import '@fontsource-variable/fredoka';
 import '@fontsource/playfair-display/900.css';
 import '@fontsource/playfair-display/700-italic.css';
 import '@fontsource/unifrakturcook';
-import { loadSprites } from './assets.js';
+import { loadSprites, sprites } from './assets.js';
 import { loadAudio, unlock, setMuted, hush, audioState } from './audio/engine.js';
 import { save, store } from './save.js';
 import { Loading, Title, Years, Paper, Daily, Shop, Movie, Ending, Finale } from './screens.js';
 import { Play } from './play.js';
 import { Replay } from './replay.js';
-import { loadDaily } from './daily.js';
+import { loadDaily, daily } from './daily.js';
 import { loadMovies } from './movies.js';
 
 const canvas = document.getElementById('game');
@@ -82,7 +82,7 @@ resize();
 app.screen = new Loading(app);
 setMuted(save.muted);
 requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.__heist = { app, tick, audioState };
+if (import.meta.env.DEV) window.__heist = { app, tick, audioState, save, daily, sprites };
 
 const load = app.screen;
 Promise.all([

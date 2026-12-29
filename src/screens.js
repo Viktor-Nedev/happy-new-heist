@@ -9,7 +9,9 @@ import { save, store, stars, unlocked, nextLevel, cashFor, total, wallet, allSta
 import { HATS, hatSprite, shopOpen } from './shop.js';
 import { daily, untilTomorrow } from './daily.js';
 import { canFilm, keep } from './clip.js';
-import { online, top, submit, nameOf, myName } from './net.js';
+import { online, top, watch, submit, nameOf, myName } from './net.js';
+import { unpackLines } from './wire.js';
+import { compile, simulate } from './sim.js';
 import { hasMovie, movieUrl } from './movies.js';
 
 // the band keeps playing quietly while walking between menus
@@ -312,7 +314,25 @@ export class Daily extends Screen {
     this.resize();
   }
   key(code, on) { super.key(code, on); if (on && code === 'Escape') { stopMenu(); this.app.go('title'); } }
-  update(dt) { super.update(dt); menuMusic(dt, this.def ? this.def.world : 0, 3); }
+  // after your own heist you may see how the others did it
+  down(x, y) {
+    super.down(x, y);
+    const rows = this.board?.rows || [], i = Math.floor((y - this.rowsY + 22) / 44);
+    if (this.held || !this.rowsY || i < 0 || i >= Math.min(7, rows.length) || x < 82 || x > 638) return;
+    if (!save.daily[this.def.day]) { play('hide', { gain: 0.6 }); this.nope = 1.8; return; }
+    this.spy(rows[i]);
+  }
+  async spy({ player }) {
+    if (this.asking) return;
+    this.asking = player; play('click');
+    const got = await watch(this.def.id, player);
+    this.asking = null;
+    if (!got?.line || this.app.screen !== this) return;
+    const L = compile(this.def), lines = unpackLines(got.line, L.start), hist = simulate(L, lines[0].slice(1));
+    if (hist[hist.length - 1].status !== 'escaped') return;
+    stopMenu(); this.app.go('replay', { def: this.def, hist, lines, guest: nameOf(player) });
+  }
+  update(dt) { super.update(dt); this.nope = Math.max(0, (this.nope || 0) - dt); menuMusic(dt, this.def ? this.def.world : 0, 3); }
   draw(g) {
     const { H } = this.app, t = this.app.time, d = this.def, dy = (H - 1280) / 3;
     drawHideout(g, 720, H, 0.6);
@@ -339,20 +359,35 @@ export class Daily extends Screen {
     const days = streak(), y = 590 + dy;
     text(g, days ? `${days} day${days > 1 ? 's' : ''} in a row` : 'Start a streak today', 360, y, 38, { color: days ? GOLD : CREAM, stroke: 10 });
     if (days) for (const x of [-1, 1]) flame(g, 360 + x * (150 + String(days).length * 14), y - 2, 26, t);
-    if (online) this.ranks(g, 640 + dy, t); else text(g, 'The same map for everyone in the world', 360, y + 60, 27, { font: BODY, weight: 600, stroke: 6 });
+    if (online) this.ranks(g, 640 + dy, t); else this.week(g, 790 + dy, t);
     text(g, `Next one in ${untilTomorrow()}`, 360, H - 186, 28, { color: '#a9c3e6', stroke: 7 });
     this.ui.draw(g, t);
   }
+  // without the ranking: this week at a glance
+  week(g, y, t) {
+    text(g, 'Everyone in the world gets the same map today', 360, y - 124, 27, { font: BODY, weight: 600, stroke: 6 });
+    const [yy, m, d] = this.def.day.split('-').map(Number), now = new Date(yy, m - 1, d), mon = d - ((now.getDay() + 6) % 7);
+    for (let i = 0; i < 7; i++) {
+      const at = new Date(yy, m - 1, mon + i), key = dayKey(at), got = save.daily[key], today = key === this.def.day, later = at > now, x = 72 + i * 96;
+      g.save(); g.translate(x, y + (today ? Math.sin(t * 3) * 3 : 0)); g.scale(today ? 1.1 : 1, today ? 1.1 : 1);
+      panel(g, -41, -60, 82, 120, 14, got ? CREAM : today ? '#ffe3a3' : '#8fa0bd', today ? GOLD : INK, today ? 7 : 5);
+      text(g, 'SMTWTFS'[at.getDay()], 0, -34, 26, { color: got || today ? CORAL : '#4a5a7c' });
+      text(g, String(at.getDate()), 0, 0, 34, { color: got || today ? INK : '#4a5a7c' });
+      if (later) fit(g, 'ui.lock', 0, 38, 30, 30); else for (let k = 0; k < 3; k++) fit(g, got && k < stars(got.loot) ? 'ui.star' : 'ui.star_empty', -22 + k * 22, 36, 21, 21);
+      g.restore();
+    }
+  }
   ranks(g, y) {
     const b = this.board, rows = b?.rows || [];
+    this.rowsY = y + 84;
     g.fillStyle = 'rgba(13,20,48,.84)'; g.beginPath(); g.roundRect(70, y, 580, 424, 26); g.fill();
     g.strokeStyle = GOLD; g.lineWidth = 3; g.stroke();
-    text(g, 'BEST THIEVES TODAY', 360, y + 36, 28, { color: GOLD });
+    text(g, this.nope > 0 ? 'STEAL IT YOURSELF FIRST' : save.daily[this.def.day] && rows.length ? 'TAP A THIEF TO WATCH' : 'BEST THIEVES TODAY', 360, y + 36, 28, { color: this.nope > 0 ? CORAL : GOLD });
     if (!rows.length) text(g, b === undefined ? 'Asking around...' : b ? 'Nobody yet. Be the first!' : 'No word from the others right now', 360, y + 210, 28, { font: BODY, weight: 600 });
     rows.slice(0, 7).forEach((r, i) => {
       const yy = y + 84 + i * 44, mine = r.player === save.player;
       if (mine) { g.fillStyle = 'rgba(255,201,77,.18)'; g.fillRect(82, yy - 21, 556, 42); }
-      text(g, String(i + 1), 112, yy, 27, { color: i < 3 ? GOLD : '#a9c3e6' });
+      text(g, r.player === this.asking ? '...' : String(i + 1), 112, yy, 27, { color: i < 3 ? GOLD : '#a9c3e6' });
       text(g, nameOf(r.player), 142, yy, 26, { font: BODY, weight: 600, align: 'left', color: mine ? GOLD : CREAM, max: 270 });
       for (let k = 0; k < stars(r.loot); k++) fit(g, 'ui.star', 440 + k * 28, yy - 1, 26, 26);
       text(g, `${((600 - r.steps) / 60).toFixed(2)}s`, 632, yy, 26, { align: 'right' });
@@ -397,7 +432,8 @@ export class Shop extends Screen {
     const { H } = this.app, t = this.app.time, mid = 290 + (H - 1280) / 4;
     drawHideout(g, 720, H, 0.6);
     text(g, 'HATS', 360, 60, 52, { color: GOLD, stroke: 13 });
-    text(g, money(wallet()), 360, 116, 38, { stroke: 10 });
+    text(g, 'TO SPEND', 580, mid - 34, 24, { color: GOLD, stroke: 7 });
+    text(g, money(wallet()), 580, mid + 4, 38, { stroke: 10, max: 240 });
     const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6;
     stamp(g, save.hat ? 'bare.run_d0' : 'raccoon.run_d0', 360, mid + 92 - bob, s);
     if (save.hat) stamp(g, hatSprite(save.hat), 360, mid + 92 - bob - s * 0.73, s * 0.42);

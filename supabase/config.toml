@@ -1,0 +1,7 @@
+project_id = "happy-new-heist"
+
+[functions.heist]
+enabled = true
+# the game has no accounts; the function checks every request itself
+verify_jwt = false
+entrypoint = "./functions/heist/index.js"

@@ -1,0 +1,26 @@
+{
+  "name": "happy-new-heist",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Every New Year's Eve, for exactly ten seconds, nobody is watching. A line-drawing heist game for Slapjam #4.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/sim.test.mjs",
+    "solve": "node tests/solve.mjs",
+    "audio": "python tools/synth.py",
+    "art": "python tools/art.py install",
+    "pack": "vite build && python tools/pack.py"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.1",
+    "@fontsource/titan-one": "^6.0.0",
+    "@fontsource/unifrakturcook": "^6.0.0"
+  }
+}

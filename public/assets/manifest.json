@@ -39,7 +39,7 @@
   "w": 201,
   "h": 263,
   "u": 250.9,
-  "ax": 0.437
+  "ax": 0.438
  },
  "raccoon.panic": {
   "file": "raccoon-panic.webp",
@@ -597,5 +597,558 @@
   "file": "ending.webp",
   "w": 956,
   "h": 1700
+ },
+ "calendar-bg": {
+  "file": "calendar-bg.webp",
+  "w": 844,
+  "h": 1500
+ },
+ "ending-2": {
+  "file": "ending-2.webp",
+  "w": 956,
+  "h": 1700
+ },
+ "floor.bank": {
+  "file": "floor-bank.webp",
+  "w": 768,
+  "h": 768
+ },
+ "bank.0": {
+  "file": "bank-0.webp",
+  "w": 271,
+  "h": 300,
+  "ax": 0.513
+ },
+ "bank.1": {
+  "file": "bank-1.webp",
+  "w": 221,
+  "h": 300,
+  "ax": 0.498
+ },
+ "bank.2": {
+  "file": "bank-2.webp",
+  "w": 221,
+  "h": 300,
+  "ax": 0.495
+ },
+ "bank.3": {
+  "file": "bank-3.webp",
+  "w": 116,
+  "h": 300,
+  "ax": 0.494
+ },
+ "bank.4": {
+  "file": "bank-4.webp",
+  "w": 293,
+  "h": 300,
+  "ax": 0.517
+ },
+ "bank.5": {
+  "file": "bank-5.webp",
+  "w": 300,
+  "h": 257,
+  "ax": 0.514
+ },
+ "bank.6": {
+  "file": "bank-6.webp",
+  "w": 278,
+  "h": 300,
+  "ax": 0.498
+ },
+ "bank.7": {
+  "file": "bank-7.webp",
+  "w": 172,
+  "h": 300,
+  "ax": 0.497
+ },
+ "floor.factory": {
+  "file": "floor-factory.webp",
+  "w": 768,
+  "h": 768
+ },
+ "factory.0": {
+  "file": "factory-0.webp",
+  "w": 300,
+  "h": 263,
+  "ax": 0.499
+ },
+ "factory.1": {
+  "file": "factory-1.webp",
+  "w": 204,
+  "h": 300,
+  "ax": 0.491
+ },
+ "factory.2": {
+  "file": "factory-2.webp",
+  "w": 295,
+  "h": 300,
+  "ax": 0.454
+ },
+ "factory.3": {
+  "file": "factory-3.webp",
+  "w": 300,
+  "h": 272,
+  "ax": 0.491
+ },
+ "factory.4": {
+  "file": "factory-4.webp",
+  "w": 272,
+  "h": 300,
+  "ax": 0.514
+ },
+ "factory.5": {
+  "file": "factory-5.webp",
+  "w": 300,
+  "h": 287,
+  "ax": 0.497
+ },
+ "factory.6": {
+  "file": "factory-6.webp",
+  "w": 300,
+  "h": 208,
+  "ax": 0.486
+ },
+ "factory.7": {
+  "file": "factory-7.webp",
+  "w": 194,
+  "h": 300,
+  "ax": 0.486
+ },
+ "floor.police": {
+  "file": "floor-police.webp",
+  "w": 768,
+  "h": 768
+ },
+ "police.0": {
+  "file": "police-0.webp",
+  "w": 300,
+  "h": 261,
+  "ax": 0.477
+ },
+ "police.1": {
+  "file": "police-1.webp",
+  "w": 184,
+  "h": 300,
+  "ax": 0.441
+ },
+ "police.2": {
+  "file": "police-2.webp",
+  "w": 271,
+  "h": 300,
+  "ax": 0.501
+ },
+ "police.3": {
+  "file": "police-3.webp",
+  "w": 201,
+  "h": 300,
+  "ax": 0.533
+ },
+ "police.4": {
+  "file": "police-4.webp",
+  "w": 204,
+  "h": 300,
+  "ax": 0.496
+ },
+ "police.5": {
+  "file": "police-5.webp",
+  "w": 300,
+  "h": 298,
+  "ax": 0.462
+ },
+ "police.6": {
+  "file": "police-6.webp",
+  "w": 286,
+  "h": 300,
+  "ax": 0.51
+ },
+ "police.7": {
+  "file": "police-7.webp",
+  "w": 118,
+  "h": 300,
+  "ax": 0.505
+ },
+ "dev.cap": {
+  "file": "dev-cap.webp",
+  "w": 220,
+  "h": 172,
+  "ax": 0.495
+ },
+ "dev.tube": {
+  "file": "dev-tube.webp",
+  "w": 203,
+  "h": 220,
+  "ax": 0.516
+ },
+ "dev.vent": {
+  "file": "dev-vent.webp",
+  "w": 220,
+  "h": 148,
+  "ax": 0.498
+ },
+ "dev.lever_up": {
+  "file": "dev-lever_up.webp",
+  "w": 220,
+  "h": 218,
+  "ax": 0.451
+ },
+ "dev.lever_down": {
+  "file": "dev-lever_down.webp",
+  "w": 220,
+  "h": 217,
+  "ax": 0.547
+ },
+ "dev.keyring": {
+  "file": "dev-keyring.webp",
+  "w": 175,
+  "h": 220,
+  "ax": 0.472
+ },
+ "dev.stand": {
+  "file": "dev-stand.webp",
+  "w": 191,
+  "h": 220,
+  "ax": 0.498
+ },
+ "dev.medal_fast": {
+  "file": "dev-medal_fast.webp",
+  "w": 165,
+  "h": 220,
+  "ax": 0.497
+ },
+ "dev.medal_live": {
+  "file": "dev-medal_live.webp",
+  "w": 165,
+  "h": 220,
+  "ax": 0.497
+ },
+ "dev.trophy": {
+  "file": "dev-trophy.webp",
+  "w": 211,
+  "h": 220,
+  "ax": 0.498
+ },
+ "dev.calendar": {
+  "file": "dev-calendar.webp",
+  "w": 204,
+  "h": 220,
+  "ax": 0.54
+ },
+ "dev.flame": {
+  "file": "dev-flame.webp",
+  "w": 137,
+  "h": 220,
+  "ax": 0.508
+ },
+ "loot.d32": {
+  "file": "loot-d32.webp",
+  "w": 339,
+  "h": 380,
+  "ax": 0.489
+ },
+ "loot.d33": {
+  "file": "loot-d33.webp",
+  "w": 380,
+  "h": 240,
+  "ax": 0.499
+ },
+ "loot.d34": {
+  "file": "loot-d34.webp",
+  "w": 380,
+  "h": 263,
+  "ax": 0.504
+ },
+ "loot.d35": {
+  "file": "loot-d35.webp",
+  "w": 380,
+  "h": 300,
+  "ax": 0.509
+ },
+ "loot.d36": {
+  "file": "loot-d36.webp",
+  "w": 321,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.d37": {
+  "file": "loot-d37.webp",
+  "w": 380,
+  "h": 361,
+  "ax": 0.487
+ },
+ "loot.d38": {
+  "file": "loot-d38.webp",
+  "w": 380,
+  "h": 330,
+  "ax": 0.513
+ },
+ "loot.d39": {
+  "file": "loot-d39.webp",
+  "w": 367,
+  "h": 380,
+  "ax": 0.524
+ },
+ "loot.d40": {
+  "file": "loot-d40.webp",
+  "w": 362,
+  "h": 319,
+  "ax": 0.481
+ },
+ "loot.d41": {
+  "file": "loot-d41.webp",
+  "w": 224,
+  "h": 380,
+  "ax": 0.499
+ },
+ "loot.d42": {
+  "file": "loot-d42.webp",
+  "w": 376,
+  "h": 371,
+  "ax": 0.499
+ },
+ "loot.d43": {
+  "file": "loot-d43.webp",
+  "w": 380,
+  "h": 312,
+  "ax": 0.497
+ },
+ "hat.0": {
+  "file": "hat-0.webp",
+  "w": 132,
+  "h": 200,
+  "ax": 0.553
+ },
+ "hat.1": {
+  "file": "hat-1.webp",
+  "w": 200,
+  "h": 170,
+  "ax": 0.497
+ },
+ "hat.2": {
+  "file": "hat-2.webp",
+  "w": 200,
+  "h": 164,
+  "ax": 0.499
+ },
+ "hat.3": {
+  "file": "hat-3.webp",
+  "w": 200,
+  "h": 165,
+  "ax": 0.497
+ },
+ "hat.4": {
+  "file": "hat-4.webp",
+  "w": 200,
+  "h": 141,
+  "ax": 0.497
+ },
+ "hat.5": {
+  "file": "hat-5.webp",
+  "w": 181,
+  "h": 200,
+  "ax": 0.499
+ },
+ "hat.6": {
+  "file": "hat-6.webp",
+  "w": 200,
+  "h": 114,
+  "ax": 0.497
+ },
+ "hat.7": {
+  "file": "hat-7.webp",
+  "w": 200,
+  "h": 164,
+  "ax": 0.522
+ },
+ "hat.8": {
+  "file": "hat-8.webp",
+  "w": 200,
+  "h": 158,
+  "ax": 0.519
+ },
+ "hat.9": {
+  "file": "hat-9.webp",
+  "w": 164,
+  "h": 200,
+  "ax": 0.496
+ },
+ "hat.10": {
+  "file": "hat-10.webp",
+  "w": 200,
+  "h": 134,
+  "ax": 0.443
+ },
+ "hat.11": {
+  "file": "hat-11.webp",
+  "w": 200,
+  "h": 166,
+  "ax": 0.499
+ },
+ "nutcracker.run_r0": {
+  "file": "nutcracker-run_r0.webp",
+  "w": 172,
+  "h": 288,
+  "u": 287.5,
+  "ax": 0.458
+ },
+ "nutcracker.run_r1": {
+  "file": "nutcracker-run_r1.webp",
+  "w": 172,
+  "h": 288,
+  "u": 287.5,
+  "ax": 0.447
+ },
+ "nutcracker.run_d0": {
+  "file": "nutcracker-run_d0.webp",
+  "w": 128,
+  "h": 288,
+  "u": 287.5,
+  "ax": 0.512
+ },
+ "nutcracker.run_d1": {
+  "file": "nutcracker-run_d1.webp",
+  "w": 130,
+  "h": 288,
+  "u": 287.5,
+  "ax": 0.514
+ },
+ "nutcracker.run_u0": {
+  "file": "nutcracker-run_u0.webp",
+  "w": 168,
+  "h": 284,
+  "u": 287.5,
+  "ax": 0.479
+ },
+ "nutcracker.run_u1": {
+  "file": "nutcracker-run_u1.webp",
+  "w": 168,
+  "h": 284,
+  "u": 287.5,
+  "ax": 0.491
+ },
+ "nutcracker.alert": {
+  "file": "nutcracker-alert.webp",
+  "w": 214,
+  "h": 290,
+  "u": 287.5,
+  "ax": 0.39
+ },
+ "nutcracker.party": {
+  "file": "nutcracker-party.webp",
+  "w": 216,
+  "h": 289,
+  "u": 287.5,
+  "ax": 0.503
+ },
+ "ferret.run_r0": {
+  "file": "ferret-run_r0.webp",
+  "w": 226,
+  "h": 234,
+  "u": 228.2,
+  "ax": 0.59
+ },
+ "ferret.run_r1": {
+  "file": "ferret-run_r1.webp",
+  "w": 226,
+  "h": 234,
+  "u": 228.2,
+  "ax": 0.591
+ },
+ "ferret.run_d0": {
+  "file": "ferret-run_d0.webp",
+  "w": 205,
+  "h": 242,
+  "u": 228.2,
+  "ax": 0.51
+ },
+ "ferret.run_d1": {
+  "file": "ferret-run_d1.webp",
+  "w": 206,
+  "h": 241,
+  "u": 228.2,
+  "ax": 0.485
+ },
+ "ferret.run_u0": {
+  "file": "ferret-run_u0.webp",
+  "w": 202,
+  "h": 240,
+  "u": 228.2,
+  "ax": 0.58
+ },
+ "ferret.run_u1": {
+  "file": "ferret-run_u1.webp",
+  "w": 202,
+  "h": 240,
+  "u": 228.2,
+  "ax": 0.416
+ },
+ "ferret.panic": {
+  "file": "ferret-panic.webp",
+  "w": 228,
+  "h": 242,
+  "u": 228.2,
+  "ax": 0.489
+ },
+ "ferret.cheer": {
+  "file": "ferret-cheer.webp",
+  "w": 217,
+  "h": 237,
+  "u": 228.2,
+  "ax": 0.521
+ },
+ "bare.run_r0": {
+  "file": "bare-run_r0.webp",
+  "w": 215,
+  "h": 219,
+  "u": 250.9,
+  "ax": 0.561
+ },
+ "bare.run_r1": {
+  "file": "bare-run_r1.webp",
+  "w": 215,
+  "h": 219,
+  "u": 250.9,
+  "ax": 0.561
+ },
+ "bare.run_d0": {
+  "file": "bare-run_d0.webp",
+  "w": 195,
+  "h": 225,
+  "u": 250.9,
+  "ax": 0.514
+ },
+ "bare.run_d1": {
+  "file": "bare-run_d1.webp",
+  "w": 195,
+  "h": 225,
+  "u": 250.9,
+  "ax": 0.483
+ },
+ "bare.run_u0": {
+  "file": "bare-run_u0.webp",
+  "w": 201,
+  "h": 226,
+  "u": 250.9,
+  "ax": 0.554
+ },
+ "bare.run_u1": {
+  "file": "bare-run_u1.webp",
+  "w": 201,
+  "h": 226,
+  "u": 250.9,
+  "ax": 0.44
+ },
+ "bare.panic": {
+  "file": "bare-panic.webp",
+  "w": 213,
+  "h": 221,
+  "u": 250.9,
+  "ax": 0.474
+ },
+ "bare.cheer": {
+  "file": "bare-cheer.webp",
+  "w": 179,
+  "h": 272,
+  "u": 250.9,
+  "ax": 0.55
  }
 }

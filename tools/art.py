@@ -49,8 +49,9 @@ PLAN = {
     'ending': dict(full='ending', px=1700),
     # the second half: December goes on
     'ferret': dict(grid=(4, 2), cells=['ferret.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=230, body=True, hip=0.84, rim=6),
-    'nutcracker': dict(grid=(4, 2), cells=['nutcracker.' + c for c in GUARD], px=290, body=True, hip=0.8),
-    'raccoon-bare': dict(grid=(4, 2), cells=['bare.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True, hip=0.82, rim=6),
+    'nutcracker': dict(grid=(4, 2), cells=['nutcracker.' + c for c in GUARD], px=290, body=True,
+                       swing={0: ([(.54, .772), (.72, .748), (.8, .742), (1, .742), (1, .96), (.68, .96)], (.62, .72), 40), 4: ([(0, .74), (.2, .738), (.28, .752), (.42, .778), (.45, .8), (.45, .93), (0, .95)], (.4, .75), -55)}),
+    'raccoon-bare': dict(grid=(4, 2), cells=['bare.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True, hip=0.82, rim=6, u=250.9),
     'treasures-2': dict(grid=(4, 3), cells=[f'loot.d{d}' for d in range(32, 44)], px=380),
     'devices-2': dict(grid=(4, 3), cells=['dev.' + c for c in 'cap tube vent lever_up lever_down keyring stand medal_fast medal_live trophy calendar flame'.split()], px=220),
     'hats': dict(grid=(4, 3), cells=[f'hat.{i}' for i in range(12)], px=200),
@@ -153,6 +154,16 @@ def passing(img, hip):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
 
 
+def swing(img, shape, pivot, deg):
+    """A tin soldier's second step: the raised leg (shape) turns about the hip, behind the coat."""
+    w, h = img.size
+    m = Image.new('L', img.size)
+    ImageDraw.Draw(m).polygon([(x * w, y * h) for x, y in shape], fill=255)
+    none = Image.new('RGBA', img.size)
+    leg = Image.composite(img, none, m).rotate(-deg, Image.BICUBIC, center=(pivot[0] * w, pivot[1] * h))
+    return Image.alpha_composite(leg, Image.composite(none, img, m))
+
+
 def rimmed(img, r):
     """A cream sticker edge, so that a grey raccoon is easy to spot in a dark room."""
     big = Image.new('RGBA', (img.width + 2 * r, img.height + 2 * r))
@@ -208,6 +219,8 @@ def install(name):
         got = [c for c in cells if c]
         if p.get('hip') and cells[0]:
             cells[1] = passing(cells[0], p['hip'])  # the generator drew the same step twice
+        for k, how in p.get('swing', {}).items():
+            cells[k + 1] = swing(cells[k], *how)
         scale = min(1, p['px'] / max(max(c.size) for c in got)) if p.get('body') and got else None
         body = float(np.median([c.height for c in cells[:6] if c])) * scale if scale else None
         for cell, label in zip(cells, p['cells']):
@@ -217,7 +230,7 @@ def install(name):
             cell = cell.resize((max(1, round(cell.width * k)), max(1, round(cell.height * k))), Image.LANCZOS)
             if p.get('rim'):
                 cell = rimmed(cell, p['rim'])
-            store(cell, label, manifest, **({'u': round(body, 1)} if body else {}))
+            store(cell, label, manifest, **({'u': p.get('u') or round(body, 1)} if body else {}))
     return f"{'!!' if notes else 'ok'} {name:<14} {'; '.join(notes)}", manifest
 
 

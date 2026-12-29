@@ -6,7 +6,7 @@ import { text, panel, paragraph, wrap, Buttons, INK, GOLD, CREAM, CORAL, TEAL, B
 import { sprite, fit, stamp } from './assets.js';
 import { play, Band, setMuffle } from './audio/engine.js';
 import { save, store, stars, unlocked, nextLevel, cashFor, total, wallet, allStars, money, record, recordDaily, par, streak, dayKey, FIRST, STARS } from './save.js';
-import { HATS, hatSprite, shopOpen } from './shop.js';
+import { HATS, hatSprite, shopOpen, raccoon } from './shop.js';
 import { daily, untilTomorrow } from './daily.js';
 import { canFilm, keep } from './clip.js';
 import { online, top, watch, submit, nameOf, myName } from './net.js';
@@ -387,7 +387,8 @@ export class Daily extends Screen {
     rows.slice(0, 7).forEach((r, i) => {
       const yy = y + 84 + i * 44, mine = r.player === save.player;
       if (mine) { g.fillStyle = 'rgba(255,201,77,.18)'; g.fillRect(82, yy - 21, 556, 42); }
-      text(g, r.player === this.asking ? '...' : String(i + 1), 112, yy, 27, { color: i < 3 ? GOLD : '#a9c3e6' });
+      if (!i && r.player !== this.asking && sprite('dev.trophy')) fit(g, 'dev.trophy', 112, yy - 1, 38, 38);
+      else text(g, r.player === this.asking ? '...' : String(i + 1), 112, yy, 27, { color: i < 3 ? GOLD : '#a9c3e6' });
       text(g, nameOf(r.player), 142, yy, 26, { font: BODY, weight: 600, align: 'left', color: mine ? GOLD : CREAM, max: 270 });
       for (let k = 0; k < stars(r.loot); k++) fit(g, 'ui.star', 440 + k * 28, yy - 1, 26, 26);
       text(g, `${((600 - r.steps) / 60).toFixed(2)}s`, 632, yy, 26, { align: 'right' });
@@ -435,8 +436,7 @@ export class Shop extends Screen {
     text(g, 'TO SPEND', 580, mid - 34, 24, { color: GOLD, stroke: 7 });
     text(g, money(wallet()), 580, mid + 4, 38, { stroke: 10, max: 240 });
     const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6;
-    stamp(g, save.hat ? 'bare.run_d0' : 'raccoon.run_d0', 360, mid + 92 - bob, s);
-    if (save.hat) stamp(g, hatSprite(save.hat), 360, mid + 92 - bob - s * 0.73, s * 0.42);
+    raccoon(g, 'run_d0', 360, mid + 92 - bob, s);
     for (const c of this.cells) {
       const own = save.hats.includes(c.i), on = save.hat === c.i, rich = own || wallet() >= c.h.price, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
       g.save(); g.translate(c.x + wob, c.y);
@@ -539,15 +539,15 @@ export class Finale extends Screen {
     const { H } = this.app, t = this.app.time, art = sprite('ending-2');
     drawCity(g, 720, H, 0, art ? 'ending-2' : 'title-bg');
     this.sky.draw(g, 720, H);
-    if (!art) { fit(g, 'loot.2026', 360, H * 0.46, 240, 240, { rot: Math.sin(t) * 0.04 }); stamp(g, 'raccoon.cheer', 300, H * 0.76, 260); stamp(g, 'ferret.cheer', 500, H * 0.76, 190); }
+    if (!art) { fit(g, 'loot.2026', 360, H * 0.46, 240, 240, { rot: Math.sin(t) * 0.04 }); raccoon(g, 'cheer', 300, H * 0.76, 260); stamp(g, 'ferret.cheer', 500, H * 0.76, 190); }
     this.snow.draw(g, 720, H, t); this.fx.draw(g);
     const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6));
-    text(g, 'HAPPY NEW YEAR', 360, 104, 80, { color: GOLD, stroke: 22, max: 670, alpha: a(0.2) });
-    text(g, '2027', 360, 206, 120, { color: CORAL, stroke: 26, alpha: a(0.9) });
+    text(g, 'HAPPY NEW YEAR', 360, 78, 80, { color: GOLD, stroke: 22, max: 670, alpha: a(0.2) });
+    text(g, '2027', 360, 166, 104, { color: CORAL, stroke: 26, alpha: a(0.9) });
     g.save(); g.globalAlpha = a(1.6);
-    paragraph(g, 'The best thing he ever stole was a year. The best thing he ever did was give it back.', 360, 298, 600, 30, { stroke: 8 });
+    paragraph(g, 'The best thing he ever stole was a year. The best thing he ever did was give it back.', 360, 240, 600, 28, { stroke: 8 });
     g.restore();
-    text(g, `${allStars()}/${STARS} stars \u00b7 ${money(total())}`, 360, 392, 34, { color: CREAM, stroke: 10, alpha: a(2.3) });
+    text(g, `${allStars()}/${STARS} stars \u00b7 ${money(total())}`, 360, 322, 32, { color: CREAM, stroke: 10, alpha: a(2.3) });
     this.ui.draw(g, t);
   }
 }

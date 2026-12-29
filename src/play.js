@@ -11,6 +11,7 @@ import { text, digits, panel, pill, paragraph, Buttons, INK, GOLD, CREAM, CORAL,
 import { fit, stamp } from './assets.js';
 import { play, events, scrubNotes, tapeNoise } from './audio/engine.js';
 import { save, store } from './save.js';
+import { raccoon } from './shop.js';
 
 const TOP = 116;
 const STRIP = { x: 152, w: 416, h: 62 };
@@ -301,7 +302,7 @@ export class Play {
     if (this.phase === 'away') {
       const k = Math.min(1, Math.max(0, this.t - 0.12) / 0.3);
       if (k && L.duo) stamp(g, 'ferret.cheer', 540, this.top + 806 - Math.abs(Math.sin(this.t * 9 + 1)) * 20, 220 * k * (2 - k));
-      if (k) stamp(g, 'raccoon.cheer', L.duo ? 290 : 360, this.top + 800 - Math.abs(Math.sin(this.t * 9)) * 16, 300 * k * (2 - k));
+      if (k) raccoon(g, 'cheer', L.duo ? 290 : 360, this.top + 800 - Math.abs(Math.sin(this.t * 9)) * 16, 300 * k * (2 - k));
       this.shout(g, 'GOT AWAY!', GOLD);
     }
     if (this.phase === 'card') this.card(g, time);

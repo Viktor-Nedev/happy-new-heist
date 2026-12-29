@@ -17,9 +17,10 @@ Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026. Then midni
 - **A new heist every day**, the same map for everybody, until the end of 2027.
 - **LIVE**: ten real seconds, one take, no rewinding.
 - **Two thieves, one ten seconds**: draw the raccoon, rewind, draw Pip the ferret.
+- **Twelve hats** to spend the loot on.
 - **Save the replay** as a video clip, with its music.
 
-![Drawing the path, the replay, the morning paper and the last job](docs/screens.jpg)
+![Two thieves in one bank, the replay, the morning paper and the hats](docs/screens.jpg)
 
 ## Controls
 

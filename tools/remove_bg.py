@@ -12,7 +12,7 @@ Usage:
   python3 tools/remove_bg.py art-raw/sky.png --out public/assets/scene --no-key --webp --max 2560
   python3 tools/remove_bg.py raw/*.png --out public/assets/props --webp --manifest public/assets/manifest.json
 
-Requirements: pip install pillow numpy
+Requirements: pip install pillow numpy scipy
 """
 import argparse
 import json
@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy.ndimage import distance_transform_edt
 
 KNOWN_KEYS = {"purple": (128, 0, 255), "green": (0, 255, 0), "blue": (0, 0, 255), "magenta": (255, 0, 255)}
 
@@ -123,6 +124,10 @@ def cut(src, key="auto", no_key=False, no_trim=False, max_px=1600, tolerance=40,
         alpha = np.asarray(a_img, dtype=np.float32) / 255
         alpha[alpha < 0.03] = 0
         clean = despill(rgb, alpha, used_key, edge)
+        # a violet hat is not backdrop: whatever lies well inside a drawing keeps its own colour
+        dist = np.sqrt(((rgb - used_key) ** 2).sum(axis=-1))
+        inside = (distance_transform_edt(dist > tolerance + softness) > 4) & (dist > 130)
+        clean[inside], alpha[inside] = rgb[inside], 1
         out = Image.fromarray(np.dstack([clean, alpha * 255]).astype(np.uint8), "RGBA")
         if not no_trim:
             out = trim(out, pad)

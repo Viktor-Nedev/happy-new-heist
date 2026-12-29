@@ -2,8 +2,7 @@
 import { TILE, COLS, ROWS, W, H, WATCHERS, raycast, laserOn, laserSoon, sees } from '../sim.js';
 import { WORLDS } from '../levels.js';
 import { sprite, stamp } from '../assets.js';
-import { save } from '../save.js';
-import { wearing } from '../shop.js';
+import { raccoon } from '../shop.js';
 
 const RISE = 28; // how tall walls look
 const TAU = Math.PI * 2;
@@ -227,7 +226,7 @@ export class Scene {
     const q = (v.time * 0.8) % 1;
     g.strokeStyle = `rgba(95,214,196,${0.8 * (1 - q)})`; g.lineWidth = 4;
     g.beginPath(); g.ellipse(u.x, u.y + 4, 22 + q * 18, 16 + q * 12, 0, 0, TAU); g.stroke();
-    if (sprite('dev.tube')) return stamp(g, 'dev.tube', u.x, u.y + 26, 58);
+    if (sprite('dev.tube')) return stamp(g, 'dev.tube', u.x, u.y + 14, 60);
     g.fillStyle = '#7a5420'; g.beginPath(); g.ellipse(u.x, u.y + 6, 27, 20, 0, 0, TAU); g.fill();
     g.fillStyle = '#e9b65a'; g.beginPath(); g.ellipse(u.x, u.y + 1, 27, 20, 0, 0, TAU); g.fill();
     g.fillStyle = '#0a0d1c'; g.beginPath(); g.ellipse(u.x, u.y + 2, 19, 13, 0, 0, TAU); g.fill();
@@ -333,7 +332,6 @@ export class Scene {
   thief(g, who, x, y, v, ghost) {
     const { s } = v, small = who === 'ferret', size = small ? 78 : 96, y0 = y + 17;
     const [dx, dy] = v.dir || [0, 1];
-    const hat = small ? 0 : wearing(save.hat), name = hat ? 'bare' : who;
     if (!ghost) this.body(g, x, y, small ? 18 : 24);
     let pose, lift = 0, opt = {};
     if (v.alarm || s.status === 'caught' || s.status === 'late') { pose = 'panic'; x += Math.sin(v.time * 60) * 2; } else {
@@ -343,12 +341,9 @@ export class Scene {
       lift = Math.abs(sway) * 5;
       opt = { flip: side && dx < 0, rot: sway * 0.07, sy: 1 + breathe, sx: 1 - breathe };
     }
-    stamp(g, `${name}.${pose}`, x, y0 - lift, size, opt);
-    if (small) return;
-    const top = y0 - lift - 70, side = pose.startsWith('run_r') ? (opt.flip ? -5 : 5) : 0;
-    if (s.n < s.cap) {
-      if (s.cap - s.n > 45 || Math.floor(s.n / 5) % 2) stamp(g, 'dev.cap', x + side, top + 12, 42, { rot: opt.rot });
-    } else if (hat) stamp(g, hat, x + side, top + 10, 40, { rot: opt.rot });
+    if (small) return stamp(g, `${who}.${pose}`, x, y0 - lift, size, opt);
+    // the cap flickers before it stops working
+    raccoon(g, pose, x, y0 - lift, size, opt, { cap: s.n < s.cap && (s.cap - s.n > 45 || Math.floor(s.n / 5) % 2 === 1) });
     if (this.L.def.deliver && !(s.loot & 4)) stamp(g, 'loot.2026', x, y0 - lift - 74, 66, { rot: (opt.rot || 0) * 1.5 });
   }
 

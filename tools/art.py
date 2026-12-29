@@ -263,6 +263,6 @@ if __name__ == '__main__':
             for line, part in pool.map(install, [n for n in only or PLAN if find(n)]):
                 print(line, flush=True)
                 manifest.update(part)
-        mf.write_text(json.dumps(manifest, indent=1), encoding='utf-8')
+        mf.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8', newline='\n')
         contact(manifest)
         print(len(manifest), 'sprites')

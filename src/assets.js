@@ -1,0 +1,80 @@
+// Sprites cut by tools/art.py. Anything not delivered yet falls back to a simple drawn stand-in.
+const sprites = {};
+const stand = {};
+
+export async function loadSprites(tick, total) {
+  let list = {};
+  try { list = await (await fetch('./assets/manifest.json')).json(); } catch { /* no art yet */ }
+  const names = Object.keys(list);
+  total?.(names.length);
+  await Promise.all(names.map(async (name) => {
+    const m = list[name];
+    const img = new Image();
+    img.src = `./assets/${m.file}`;
+    try { await img.decode(); sprites[name] = { ...m, img }; } catch { /* keep the stand-in */ }
+    tick?.();
+  }));
+}
+
+export const sprite = (name) => sprites[name] || null;
+
+const EMOJI = {
+  raccoon: '🦝', bulldog: '🐶', goose: '🦢', owl: '🦉',
+  'loot.2015': '🍩', 'loot.2016': '🎂', 'loot.2017': '🥐', 'loot.2018': '🏠', 'loot.2019': '👺', 'loot.2020': '🥚',
+  'loot.2021': '💎', 'loot.2022': '🐦', 'loot.2023': '🍾', 'loot.2024': '🕰️', 'loot.2025': '🎩', 'loot.2026': '🪩',
+  'dev.coin': '🪙', 'dev.gift': '🎁', 'dev.key': '🗝️', 'dev.clock': '⏰', 'dev.box': '📦', 'dev.lantern': '🏮',
+  'bakery.0': '🧁', 'bakery.1': '🍞', 'bakery.2': '☕', 'bakery.3': '🔥', 'bakery.4': '🌾', 'bakery.5': '🥖', 'bakery.6': '🎂', 'bakery.7': '🎄',
+  'museum.0': '🦖', 'museum.1': '🏺', 'museum.2': '⚱️', 'museum.3': '🏛️', 'museum.4': '🛡️', 'museum.5': '🪑', 'museum.6': '➰', 'museum.7': '🌴',
+  'tower.0': '⚙️', 'tower.1': '🔔', 'tower.2': '🕰️', 'tower.3': '🛢️', 'tower.4': '🥂', 'tower.5': '🍱', 'tower.6': '🎈', 'tower.7': '📦',
+  'ui.play': '▶', 'ui.rewind': '⏪', 'ui.wait': '⏳', 'ui.home': '🏠', 'ui.sound': '🔊', 'ui.mute': '🔇', 'ui.star': '⭐', 'ui.star_empty': '☆', 'ui.lock': '🔒', 'ui.next': '⏩', 'ui.hand': '👆',
+};
+
+export function emoji(name) {
+  const key = EMOJI[name] ? name : name.split('.')[0];
+  const ch = EMOJI[key];
+  if (!ch) return null;
+  if (!stand[ch]) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 160;
+    const g = c.getContext('2d');
+    g.font = '120px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffe9b8';
+    g.fillText(ch, 80, 88);
+    stand[ch] = c;
+  }
+  return stand[ch];
+}
+
+// Draws a sprite standing on (x, y): `h` is the height of its sheet's reference pose, so that every
+// pose of a character keeps the same body size.
+export function stamp(g, name, x, y, h, { flip = false, rot = 0, sx = 1, sy = 1, alpha = 1, centre = false } = {}) {
+  const s = sprites[name];
+  g.save();
+  g.translate(x, y);
+  if (rot) g.rotate(rot);
+  g.scale(flip ? -sx : sx, sy);
+  if (alpha !== 1) g.globalAlpha *= alpha;
+  if (s) {
+    const k = h / (s.u || s.h), w = s.w * k, hh = s.h * k;
+    g.drawImage(s.img, -(s.ax ?? 0.5) * w, centre ? -hh / 2 : -hh, w, hh);
+  } else {
+    const e = emoji(name);
+    if (e) g.drawImage(e, -h / 2, centre ? -h / 2 : -h * 0.94, h, h);
+  }
+  g.restore();
+}
+
+// Fits a sprite inside a box, centred.
+export function fit(g, name, x, y, w, h, opt = {}) {
+  const s = sprites[name];
+  if (!s) return stamp(g, name, x, y, Math.min(w, h), { ...opt, centre: true });
+  const k = Math.min(w / s.w, h / s.h);
+  g.save();
+  g.translate(x, y);
+  if (opt.rot) g.rotate(opt.rot);
+  g.scale((opt.flip ? -1 : 1) * (opt.scale || 1), opt.scale || 1);
+  if (opt.alpha !== undefined) g.globalAlpha *= opt.alpha;
+  g.drawImage(s.img, (-s.w * k) / 2, (-s.h * k) / 2, s.w * k, s.h * k);
+  g.restore();
+}

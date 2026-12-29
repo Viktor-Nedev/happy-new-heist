@@ -2,7 +2,6 @@ node_modules/
 dist/
 release/
 art-raw/
-.claude/
 .vite/
 __pycache__/
 *.log

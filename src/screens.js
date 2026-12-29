@@ -184,7 +184,7 @@ export class Years extends Screen {
     if (!c.open) { fit(g, 'ui.lock', -262, 0, 72, 72); text(g, 'JAN 1, 2027', 30, -16, 50, { color: '#4a5a7c' }); text(g, 'Finish every December day first', 30, 30, 25, { font: BODY, weight: 600, color: '#4a5a7c' }); return; }
     fit(g, 'loot.2026', -262, 0, 100, 100, { rot: Math.sin(this.app.time * 1.6) * 0.06 });
     text(g, 'JAN 1, 2027', 10, -18, 54, { color: CORAL, stroke: 10 });
-    text(g, mask ? 'Midnight is back where it belongs' : 'One last job: put it back', 10, 30, 27, { font: BODY, weight: 600, color: INK });
+    text(g, mask ? 'Midnight is back where it belongs' : 'One last job: put it back', 6, 30, 27, { font: BODY, weight: 600, color: INK, max: 372 });
     for (let i = 0; i < 3; i++) fit(g, i < stars(mask) ? 'ui.star' : 'ui.star_empty', 238 + (i % 2) * 44, i === 2 ? 26 : -18, 38, 38);
   }
 }

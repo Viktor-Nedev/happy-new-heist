@@ -67,6 +67,14 @@ const tests = {
       assert.ok(p.end <= STEPS);
     }
   },
+  'a finger dragged straight through furniture leads him around it'() {
+    const L = compile({ ...LEVELS[1], guards: [] });
+    const p = new Plan(L);
+    for (let i = 1; i <= 14; i++) { p.aim(L.start.x - i * 10, L.start.y); p.follow(9); }
+    for (let i = 1; i <= 40; i++) { p.aim(L.start.x - 140, L.start.y - i * 5); p.follow(9); }
+    p.follow(200);
+    assert.ok(Math.hypot(p.now.x - (L.start.x - 140), p.now.y - (L.start.y - 200)) < 30, `ended at ${p.now.x.toFixed()},${p.now.y.toFixed()}`);
+  },
   'pushing against a wall costs no time'() {
     const L = compile(LEVELS[0]);
     const p = new Plan(L);

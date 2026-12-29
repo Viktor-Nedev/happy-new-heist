@@ -1,5 +1,5 @@
 // Drawing the heist. The finger pulls the line, the line pulls time.
-import { compile, STEPS, STEP_LEN, W, H } from './sim.js';
+import { compile, STEPS, STEP_LEN, W, H, R, TILE } from './sim.js';
 import { LEVELS } from './levels.js';
 import { Plan } from './path.js';
 import { Scene, drawLine, heading } from './render/scene.js';
@@ -65,8 +65,12 @@ export class Play {
     if (!f) return;
     if (f.role === 'strip') this.toStrip(x);
     if (f.role === 'draw' && this.phase === 'plan') {
-      f.fx = x; f.fy = y;
-      this.plan.aim(f.hx + x - f.x, f.hy + y - f.y);
+      // the goal never leaves the building, so there is no dead zone after pushing against its walls
+      const keep = (v, max) => Math.max(TILE + R, Math.min(max - TILE - R, v));
+      const tx = f.hx + x - f.x, ty = f.hy + y - f.y;
+      f.tx = keep(tx, W); f.ty = keep(ty, H);
+      f.x += tx - f.tx; f.y += ty - f.ty;
+      this.plan.aim(f.tx, f.ty);
     }
   }
 
@@ -131,7 +135,6 @@ export class Play {
           for (const q of p.queue) { rest += Math.hypot(q.x - a.x, q.y - a.y); a = q; }
           const k = Math.max(1, Math.min(9, Math.ceil((rest / STEP_LEN) * 0.22)));
           p.follow(Math.max(1, Math.round(k * dt * 60)));
-          if (!p.queue.length) this.reanchor();
         }
       }
       this.advanced(from);
@@ -147,17 +150,6 @@ export class Play {
       this.app.go('replay', { level: this.level, hist: p.hist.slice(0, p.cur + 1) });
     }
     tapeNoise(this.tape);
-  }
-
-  // the head could not get where the finger went: let the finger catch up without a dead zone
-  reanchor() {
-    for (const f of this.fingers.values()) {
-      if (f.role !== 'draw' || f.fx === undefined) continue;
-      const s = this.plan.now, tx = f.hx + f.fx - f.x, ty = f.hy + f.fy - f.y, d = Math.hypot(tx - s.x, ty - s.y);
-      if (d < 44) continue;
-      f.x = f.fx - ((tx - s.x) / d) * 40; f.y = f.fy - ((ty - s.y) / d) * 40;
-      f.hx = s.x; f.hy = s.y;
-    }
   }
 
   advanced(from) {
@@ -229,6 +221,13 @@ export class Play {
   }
 
   guide(g, s, time) {
+    // the finger is somewhere he cannot reach yet: show where it points
+    for (const f of this.fingers.values()) {
+      if (f.role !== 'draw' || f.tx === undefined || Math.hypot(f.tx - s.x, f.ty - s.y) < 44) continue;
+      g.strokeStyle = 'rgba(255,243,214,.55)'; g.lineWidth = 4; g.setLineDash([4, 12]); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(f.tx, f.ty); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(f.tx, f.ty, 13, 0, 7); g.stroke();
+    }
     // time stands still: a slow pulse around the raccoon shows where the line continues
     if (this.still > 0.35 && !s.hidden) {
       const q = (time * 0.9) % 1;

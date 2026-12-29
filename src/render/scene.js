@@ -20,6 +20,22 @@ const make = (w, h, k) => {
   g.scale(k, k);
   return [c, g];
 };
+// Radial gradients are slow to build every frame, so every glow is one pre-drawn sprite.
+const glowSprite = (rgb, stops) => {
+  const [c, g] = make(128, 128, 1), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of stops) q.addColorStop(at, `rgba(${rgb},${a})`);
+  g.fillStyle = q; g.fillRect(0, 0, 128, 128);
+  return c;
+};
+const HOLE = glowSprite('0,0,0', [[0, 1], [0.45, 0.6], [1, 0]]);
+const WARM = glowSprite('255,170,70', [[0, 0.3], [1, 0]]);
+const GOLDEN = glowSprite('255,217,120', [[0, 0.6], [1, 0]]);
+const RAYS = (() => {
+  const [c, g] = make(120, 120, 2);
+  g.translate(60, 60); g.fillStyle = 'rgba(255,233,170,.2)';
+  for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(56, -8); g.lineTo(56, 8); g.fill(); }
+  return c;
+})();
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export class Scene {
@@ -231,14 +247,9 @@ export class Scene {
 
   loot(g, o, v) {
     const bob = Math.sin(v.time * 2.6 + o.x) * 4, big = o.kind === 'treasure';
-    const halo = g.createRadialGradient(o.x, o.y - 14, 4, o.x, o.y - 14, big ? 58 : 36);
-    halo.addColorStop(0, 'rgba(255,217,120,.6)'); halo.addColorStop(1, 'rgba(255,217,120,0)');
-    g.fillStyle = halo; g.fillRect(o.x - 60, o.y - 74, 120, 120);
-    if (big) {
-      g.save(); g.translate(o.x, o.y - 16); g.rotate(v.time * 0.5); g.fillStyle = 'rgba(255,233,170,.2)';
-      for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(56, -8); g.lineTo(56, 8); g.fill(); }
-      g.restore();
-    }
+    const r = big ? 58 : 36;
+    g.drawImage(GOLDEN, o.x - r, o.y - 14 - r, r * 2, r * 2);
+    if (big) { g.save(); g.translate(o.x, o.y - 16); g.rotate(v.time * 0.5); g.drawImage(RAYS, -60, -60, 120, 120); g.restore(); }
     stamp(g, big ? `loot.${this.L.def.year}` : `dev.${o.kind}`, o.x, o.y + 14 + bob, big ? 66 : 40);
   }
 
@@ -309,11 +320,7 @@ export class Scene {
       d.fillStyle = `rgba(9,14,52,${0.5 * (1 - lit)})`;
       d.fillRect(0, 0, W, H);
       d.globalCompositeOperation = 'destination-out';
-      const glow = (x, y, r, a) => {
-        const q = d.createRadialGradient(x, y, 0, x, y, r);
-        q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(0.45, `rgba(0,0,0,${a * 0.6})`); q.addColorStop(1, 'rgba(0,0,0,0)');
-        d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2);
-      };
+      const glow = (x, y, r, a) => { d.globalAlpha = a; d.drawImage(HOLE, x - r, y - r, r * 2, r * 2); d.globalAlpha = 1; };
       if (s.status !== 'gone') glow(s.x, s.y - 10, 165, 0.85);
       for (const n of this.lanterns) glow(n.x, n.y + 14, 92 + Math.sin(v.time * 7 + n.x) * 4, 0.72);
       for (const o of L.loots) if (!(s.loot & o.bit)) glow(o.x, o.y - 10, o.kind === 'treasure' ? 110 : 66, 0.8);
@@ -338,9 +345,7 @@ export class Scene {
       g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 2; g.stroke();
     }
     for (const n of this.lanterns) {
-      const q = g.createRadialGradient(n.x, n.y, 0, n.x, n.y, 70);
-      q.addColorStop(0, 'rgba(255,170,70,.3)'); q.addColorStop(1, 'rgba(255,170,70,0)');
-      g.fillStyle = q; g.fillRect(n.x - 70, n.y - 70, 140, 140);
+      g.drawImage(WARM, n.x - 70, n.y - 70, 140, 140);
     }
     for (const l of L.lasers) this.beam(g, l, s, v);
     g.restore();
@@ -394,6 +399,7 @@ export function drawLine(g, hist, cur, time) {
     g.font = '19px "Titan One"'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 60; i <= cur; i += 60) {
       const p = hist[i];
+      if (Math.hypot(p.x - hist[cur].x, p.y - hist[cur].y) < 34) continue; // never cover the raccoon
       g.fillStyle = '#141b34'; g.beginPath(); g.arc(p.x, p.y, 16, 0, TAU); g.fill();
       g.fillStyle = '#ffc94d'; g.beginPath(); g.arc(p.x, p.y, 13, 0, TAU); g.fill();
       g.fillStyle = '#141b34'; g.fillText(String(10 - i / 60), p.x, p.y + 1);

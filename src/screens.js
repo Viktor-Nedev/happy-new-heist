@@ -73,7 +73,7 @@ export class Title extends Screen {
     this.sky.draw(g, 720, H);
     const e = 1 - (1 - Math.min(1, this.t / 0.5)) ** 3;
     const hy = H - 300;
-    if (sprite('hero')) fit(g, 'hero', 360, hy - 190 + (1 - e) * 200 + Math.sin(t * 1.8) * 5, 520, 520, { rot: Math.sin(t * 1.1) * 0.012 });
+    if (sprite('hero')) fit(g, 'hero', 360, hy - 222 + (1 - e) * 200 + Math.sin(t * 1.8) * 5, 520, 520, { rot: Math.sin(t * 1.1) * 0.012 });
     else stamp(g, 'raccoon', 360, hy + Math.sin(t * 1.8) * 5, 290);
     const ly = 230 + (H - 1280) / 4 - (1 - e) * 300;
     if (sprite('logo')) fit(g, 'logo', 360, ly, 640, 400, { rot: Math.sin(t * 0.9) * 0.012 });
@@ -175,27 +175,23 @@ export class Paper extends Screen {
     const q = Math.min(1, this.t / 0.75), e = 1 - (1 - q) ** 3;
     g.save();
     g.translate(360, H * 0.5 - 128); g.rotate((1 - e) * -9 - 0.018); g.scale(0.05 + e * 0.95, 0.05 + e * 0.95);
-    const w = 640, h = Math.min(860, H - 400);
-    const art = sprite('newspaper');
-    g.fillStyle = 'rgba(5,7,22,.5)'; g.beginPath(); g.roundRect(-w / 2 + 8, -h / 2 + 14, w, h, 8); g.fill();
-    g.fillStyle = '#f3e6c8'; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 5); g.fill();
-    if (art) { g.save(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 5); g.clip(); g.globalAlpha = 0.5; g.globalCompositeOperation = 'multiply'; g.drawImage(art.img, art.w * 0.1, art.h * 0.82, art.w * 0.8, art.h * 0.02, -w / 2, -h / 2, w, h); g.restore(); }
-    const ink = '#2a1d14', y0 = -h / 2;
-    text(g, 'The Midnight Times', 0, y0 + 54, 66, { font: MAST, color: ink, weight: 700, max: 590 });
-    g.fillStyle = ink; g.fillRect(-w / 2 + 28, y0 + 94, w - 56, 3); g.fillRect(-w / 2 + 28, y0 + 126, w - 56, 2);
+    // the page is painted; the numbers below are where its empty areas are, as parts of its height
+    const art = sprite('newspaper'), h = Math.min(905, H - 392), w = h * 0.708, u = h / 1605;
+    const ink = '#2a1d14', at = (y) => -h / 2 + (y - 203) * u, half = 465 * u;
+    g.fillStyle = 'rgba(5,7,22,.45)'; g.beginPath(); g.roundRect(-w / 2 + 10, -h / 2 + 18, w, h, 12); g.fill();
+    if (art) g.drawImage(art.img, -w / 2, -h / 2, w, h);
+    else { g.fillStyle = '#f3e6c8'; g.fillRect(-w / 2, -h / 2, w, h); }
+    g.translate(-10 * u, 0); // the sheet behind sticks out on the right
     const small = { font: PRESS, weight: 'italic 700', color: ink };
-    text(g, `January 1, ${d.year + (d.year < 2026 ? 1 : 0)}`, -w / 2 + 34, y0 + 111, 20, { ...small, align: 'left' });
-    text(g, d.year < 2026 ? 'Price: one donut' : 'Price: still last year\u2019s', w / 2 - 34, y0 + 111, 20, { ...small, align: 'right' });
-    const two = wrap(g, d.headline, 590, 84, PRESS, 900), size = two.length > 1 ? 72 : 92;
-    wrap(g, d.headline, 590, size, PRESS, 900).forEach((l, i, all) => text(g, l, 0, y0 + (all.length > 1 ? 172 + i * 70 : 190), size, { font: PRESS, weight: 900, color: ink, max: 590 }));
-    const y1 = y0 + (two.length > 1 ? 296 : 256);
-    text(g, d.sub, 0, y1, 27, { ...small, max: 585 });
-    const ph = Math.min(400, h - (y1 - y0) - 150), pw = ph * 1.4;
-    g.fillStyle = ink; g.fillRect(-pw / 2 - 5, y1 + 26, pw + 10, ph + 10);
-    if (this.photo) g.drawImage(this.photo, -pw / 2, y1 + 31, pw, ph);
-    text(g, `The ${d.loot.replace(/^The /, '')}, seconds before it left. Photo: security camera`, 0, y1 + ph + 54, 18, { ...small, max: 580 });
-    g.fillStyle = 'rgba(42,29,20,.28)';
-    for (let i = 0; i < 5; i++) { const yy = y1 + ph + 78 + i * 13; if (yy > h / 2 - 16) break; g.fillRect(-w / 2 + 34, yy, 276, 5); g.fillRect(10, yy, i === 4 ? 180 : 276, 5); }
+    text(g, `January 1, ${d.year + (d.year < 2026 ? 1 : 0)}`, -half, at(262), 19, { ...small, align: 'left' });
+    text(g, d.year < 2026 ? 'Price: one donut' : 'Price: still last year\u2019s', half, at(262), 19, { ...small, align: 'right' });
+    text(g, 'The Midnight Times', 0, at(386), 62, { font: MAST, color: ink, weight: 700, max: half * 2 - 10 });
+    const one = wrap(g, d.headline, half * 2, 62, PRESS, 900).length === 1, size = one ? 78 : 50;
+    const lines = one ? [d.headline] : wrap(g, d.headline, half * 2, size, PRESS, 900);
+    lines.forEach((l, i) => text(g, l, 0, at(one ? 566 : 530 + i * 88), size, { font: PRESS, weight: 900, color: ink, max: half * 2 }));
+    text(g, d.sub, 0, at(one ? 676 : 698), 23, { ...small, max: half * 2 });
+    if (this.photo) g.drawImage(this.photo, -half + 6, at(764), half * 2 - 12, 509 * u);
+    text(g, `The ${d.loot.replace(/^The /, '')}, seconds before it left. Photo: security camera`, 0, at(1321), 15.5, { ...small, max: half * 2 });
     g.restore();
 
     if (this.t > 1) {
@@ -244,7 +240,7 @@ export class Ending extends Screen {
     g.save(); g.globalAlpha = a(1.3);
     paragraph(g, 'With the ball gone, midnight never came. It is still 2026, and nobody has to keep their resolutions.', 360, 186, 600, 30, { stroke: 8 });
     g.restore();
-    text(g, `Total haul ${money(total())}`, 360, H - 214, 42, { color: CREAM, stroke: 12, alpha: a(2.2) });
+    text(g, `Total haul ${money(total())}`, 360, 330, 46, { color: CREAM, stroke: 12, alpha: a(2.2) });
     this.ui.draw(g, t);
   }
 }

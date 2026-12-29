@@ -55,7 +55,6 @@ export function play(name, { gain = 1, rate = 1, at = 0, bus = sfx, loop = false
   return v;
 }
 
-const jitter = (n) => 0.94 + ((n * 7919) % 13) / 100;
 const sfxFor = { coin: 'coin', gift: 'gift', treasure: 'treasure', key: 'key', plate: 'plate', shut: 'shut', clock: 'clock', hide: 'hide', unhide: 'unhide', exit: 'leave', late: 'late' };
 export function events(ev, gain = 1) { for (const e of ev) if (sfxFor[e]) play(sfxFor[e], { gain }); }
 
@@ -129,5 +128,4 @@ export function midnight(world, gain = 1) {
   play('hny', { gain: 0.9 * gain });
   play('cheer', { gain: 0.55 * gain, at: 0.5 });
 }
-export const jitterRate = jitter;
 export const audioState = () => ({ state: ctx?.state, loaded: Object.keys(buf).length, wanted: NAMES.length, live: live.size });

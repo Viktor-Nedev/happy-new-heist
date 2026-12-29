@@ -209,7 +209,11 @@ export class Play {
     this.ui.draw(g, time);
     if (this.phase === 'plan') this.hints(g, s);
     if (this.phase === 'trouble') this.shout(g, s.status === 'late' ? 'TIME\u2019S UP!' : s.by?.laser !== undefined ? 'ZAPPED!' : 'SPOTTED!', CORAL);
-    if (this.phase === 'away') this.shout(g, 'GOT AWAY!', GOLD);
+    if (this.phase === 'away') {
+      const k = Math.min(1, Math.max(0, this.t - 0.12) / 0.3);
+      if (k) stamp(g, 'raccoon.cheer', 360, this.top + 800 - Math.abs(Math.sin(this.t * 9)) * 16, 300 * k * (2 - k));
+      this.shout(g, 'GOT AWAY!', GOLD);
+    }
     if (this.phase === 'card') this.card(g, time);
   }
 

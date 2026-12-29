@@ -7,9 +7,9 @@ const RISE = 28; // how tall walls look
 const TAU = Math.PI * 2;
 
 const THEME = [
-  { a: '#dcc9a4', b: '#7fa3a0', top: '#5b3b31', edge: '#7d5443', face: '#c9774f', face2: '#b9653f', trim: '#f2d08b', dark: '#2b1a1c' },
-  { a: '#a9b8b8', b: '#93a5a8', top: '#24405a', edge: '#37607f', face: '#3f7f8a', face2: '#34707b', trim: '#e2bf6b', dark: '#101f33' },
-  { a: '#6b4733', b: '#5d3c2b', top: '#2e2a45', edge: '#4a4468', face: '#7a4a3a', face2: '#6b3e31', trim: '#e9b65a', dark: '#171426' },
+  { tile: 384, a: '#dcc9a4', b: '#7fa3a0', top: '#5b3b31', edge: '#7d5443', face: '#c9774f', face2: '#b9653f', trim: '#f2d08b', dark: '#2b1a1c' },
+  { tile: 576, a: '#a9b8b8', b: '#93a5a8', top: '#24405a', edge: '#37607f', face: '#3f7f8a', face2: '#34707b', trim: '#e2bf6b', dark: '#101f33' },
+  { tile: 576, a: '#6b4733', b: '#5d3c2b', top: '#2e2a45', edge: '#4a4468', face: '#7a4a3a', face2: '#6b3e31', trim: '#e9b65a', dark: '#171426' },
 ];
 const BULBS = ['#ffd166', '#ff6b57', '#5fd6c4', '#fff3d6'];
 
@@ -57,7 +57,7 @@ export class Scene {
     const [c, g] = make(W, H, this.k), t = this.th;
     const tex = sprite(`floor.${this.id}`);
     if (tex) {
-      const size = 240;
+      const size = t.tile; // the bakery's painted tiles line up with the walls
       for (let y = 0; y < H; y += size) for (let x = 0; x < W; x += size) g.drawImage(tex.img, x, y, size + 0.5, size + 0.5);
     } else {
       for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
@@ -128,6 +128,7 @@ export class Scene {
     this.ground(g, v);
 
     const list = [];
+    let ghost = null;
     this.rows.forEach((c, r) => { if (L.def.map[r].includes('#')) list.push([(r + 1) * TILE - 2, () => g.drawImage(c, 0, r * TILE - (r === ROWS - 1 ? 0 : RISE), W, TILE + RISE)]); });
     for (const n of this.lanterns) list.push([n.base - 1, () => stamp(g, 'dev.lantern', n.x, n.y + 14, 30)]);
     for (const p of L.props) this.prop(g, p, list, v);
@@ -149,10 +150,12 @@ export class Scene {
     });
     if (s.status !== 'gone' && !s.hidden && !v.hole) {
       const o = v.p || s, x = o.x + (s.x - o.x) * v.f, y = o.y + (s.y - o.y) * v.f;
+      ghost = () => this.raccoon(g, x, y, v, true);
       list.push([y + 12, () => this.raccoon(g, x, y, v)]);
     }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
+    if (ghost) { g.globalAlpha = 0.4; ghost(); g.globalAlpha = 1; } // never lose him behind furniture
 
     this.light(g, v);
   }
@@ -193,7 +196,7 @@ export class Scene {
         g.beginPath(); g.ellipse(x, base - 5, w * 0.54, 12, 0, 0, TAU); g.fill();
         if (sp) {
           const dw = w * (q.w === 1 ? 1.22 : 1.08);
-          const dh = Math.min((dw * sp.h) / sp.w, q.h * TILE + 74);
+          const dh = Math.min((dw * sp.h) / sp.w, q.h * TILE + 92);
           const ww = (dh * sp.w) / sp.h;
           g.drawImage(sp.img, x - ww / 2, base + 2 - dh, ww, dh);
           return;
@@ -255,22 +258,22 @@ export class Scene {
 
   body(g, x, y, r) { g.fillStyle = 'rgba(8,10,32,.42)'; g.beginPath(); g.ellipse(x, y + 12, r, r * 0.45, 0, 0, TAU); g.fill(); }
 
-  raccoon(g, x, y, v) {
+  raccoon(g, x, y, v, ghost) {
     const { s } = v;
     let dx = v.dir ? v.dir[0] : 0, dy = v.dir ? v.dir[1] : 1;
-    this.body(g, x, y, 21);
-    if (v.alarm || s.status === 'caught' || s.status === 'late') return stamp(g, 'raccoon.panic', x + Math.sin(v.time * 60) * 2, y + 16, 80);
+    if (!ghost) this.body(g, x, y, 24);
+    if (v.alarm || s.status === 'caught' || s.status === 'late') return stamp(g, 'raccoon.panic', x + Math.sin(v.time * 60) * 2, y + 17, 96);
     const run = v.moving, k = Math.floor(s.n / 7) % 2, sway = run ? Math.sin((s.n / 7) * Math.PI) : 0;
     const side = Math.abs(dx) > Math.abs(dy) * 0.8;
     const pose = side ? 'run_r' : dy < 0 ? 'run_u' : 'run_d';
     const breathe = run ? 0 : Math.sin(v.time * 3) * 0.015;
-    stamp(g, `raccoon.${pose}${run ? k : 0}`, x, y + 16 - Math.abs(sway) * 5, 80, { flip: side && dx < 0, rot: sway * 0.07, sy: 1 + breathe, sx: 1 - breathe });
+    stamp(g, `raccoon.${pose}${run ? k : 0}`, x, y + 17 - Math.abs(sway) * 5, 96, { flip: side && dx < 0, rot: sway * 0.07, sy: 1 + breathe, sx: 1 - breathe });
   }
 
   guard(g, type, x, y, q, v, i) {
     const dir = Math.cos(q.a), up = Math.sin(q.a);
     this.body(g, x, y, type === 'owl' ? 17 : 24);
-    const who = type === 'dog' ? 'bulldog' : type, h = type === 'dog' ? 90 : type === 'goose' ? 78 : 82;
+    const who = type === 'dog' ? 'bulldog' : type, h = type === 'dog' ? 100 : type === 'goose' ? 86 : 92;
     if (v.party) {
       const j = Math.abs(Math.sin(v.time * 6 + i)) * 14;
       return stamp(g, type === 'owl' ? 'owl.alert' : `${who}.party`, x, y + 16 - j, h);
@@ -317,11 +320,11 @@ export class Scene {
     if (lit < 1) {
       d.globalCompositeOperation = 'source-over';
       d.clearRect(0, 0, W, H);
-      d.fillStyle = `rgba(9,14,52,${0.5 * (1 - lit)})`;
+      d.fillStyle = `rgba(9,14,52,${0.42 * (1 - lit)})`;
       d.fillRect(0, 0, W, H);
       d.globalCompositeOperation = 'destination-out';
       const glow = (x, y, r, a) => { d.globalAlpha = a; d.drawImage(HOLE, x - r, y - r, r * 2, r * 2); d.globalAlpha = 1; };
-      if (s.status !== 'gone') glow(s.x, s.y - 10, 165, 0.85);
+      if (s.status !== 'gone') glow(s.x, s.y - 16, 185, 0.95);
       for (const n of this.lanterns) glow(n.x, n.y + 14, 92 + Math.sin(v.time * 7 + n.x) * 4, 0.72);
       for (const o of L.loots) if (!(s.loot & o.bit)) glow(o.x, o.y - 10, o.kind === 'treasure' ? 110 : 66, 0.8);
       if (!s.key) for (const k of L.keys) glow(k.x, k.y, 66, 0.8);

@@ -34,19 +34,19 @@ export class Replay {
 
   // a security-camera picture of the very moment the treasure vanished
   snap(n) {
-    const c = document.createElement('canvas'); c.width = 560; c.height = 400;
+    const pw = 630, ph = 350, c = document.createElement('canvas'); c.width = pw; c.height = ph;
     const g = c.getContext('2d'), s = this.hist[Math.max(0, n - 7)], z = 1.75;
-    const vw = 560 / z, vh = 400 / z, x = Math.max(0, Math.min(W - vw, s.x - vw / 2)), y = Math.max(-30, Math.min(H - vh, s.y - vh / 2 - 16));
+    const vw = pw / z, vh = ph / z, x = Math.max(0, Math.min(W - vw, s.x - vw / 2)), y = Math.max(-30, Math.min(H - vh, s.y - vh / 2 - 16));
     g.save(); g.scale(z, z); g.translate(-x, -y);
     this.scene.draw(g, { s, p: null, f: 0, time: 1.3, dir: heading(this.hist, n - 7), moving: true, lights: 0.55 });
     g.restore();
-    g.globalCompositeOperation = 'saturation'; g.fillStyle = '#777'; g.fillRect(0, 0, 560, 400);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f0dcb4'; g.fillRect(0, 0, 560, 400);
+    g.globalCompositeOperation = 'saturation'; g.fillStyle = '#777'; g.fillRect(0, 0, pw, ph);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f0dcb4'; g.fillRect(0, 0, pw, ph);
     g.globalCompositeOperation = 'source-over';
-    const v = g.createRadialGradient(280, 200, 130, 280, 200, 350);
+    const v = g.createRadialGradient(pw / 2, ph / 2, 130, pw / 2, ph / 2, 370);
     v.addColorStop(0, 'rgba(20,14,8,0)'); v.addColorStop(1, 'rgba(20,14,8,.55)');
-    g.fillStyle = v; g.fillRect(0, 0, 560, 400);
-    g.fillStyle = 'rgba(20,14,8,.10)'; for (let i = 0; i < 400; i += 4) g.fillRect(0, i, 560, 1.5);
+    g.fillStyle = v; g.fillRect(0, 0, pw, ph);
+    g.fillStyle = 'rgba(20,14,8,.10)'; for (let i = 0; i < ph; i += 4) g.fillRect(0, i, pw, 1.5);
     return c;
   }
 

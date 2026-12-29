@@ -44,11 +44,24 @@ function paint() {
   return c;
 }
 
+// the painting, scaled once to the exact size of the screen instead of on every frame
+const ready = new Map();
+function fitted(s, w, h, scale) {
+  const pw = Math.round(w * scale), ph = Math.round(h * scale), old = ready.get(s);
+  if (old && Math.abs(old.width - pw) < 2 && Math.abs(old.height - ph) < 2) return old;
+  const c = document.createElement('canvas'), k = Math.max(pw / s.w, ph / s.h);
+  c.width = pw; c.height = ph;
+  const g = c.getContext('2d', { alpha: false });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(s.img, (pw - s.w * k) / 2, (ph - s.h * k) / 2, s.w * k, s.h * k);
+  ready.set(s, c);
+  return c;
+}
+
 export function drawCity(g, w, h, dim = 0, name = 'title-bg') {
   const s = sprite(name);
   if (s) {
-    const k = Math.max(w / s.w, h / s.h);
-    g.drawImage(s.img, (w - s.w * k) / 2, (h - s.h * k) / 2, s.w * k, s.h * k);
+    g.drawImage(fitted(s, w, h, g.getTransform().a), 0, 0, w, h);
   } else {
     city = city || paint();
     g.drawImage(city, 0, h - 1560, 720, 1560);

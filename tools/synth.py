@@ -122,6 +122,33 @@ def trumpet():
 
 
 @sound
+def sax():
+    d = 1.3; t = T(d)
+    f = D4 * (1 + 0.007 * np.sin(2 * np.pi * 5.1 * t) * np.clip((t - 0.15) / 0.3, 0, 1)) * (1 - 0.06 * np.exp(-t / 0.03))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.zeros(len(t))
+    for k in range(1, 20):
+        fk = D4 * k
+        body = np.exp(-((fk - 720) / 420) ** 2) + 0.6 * np.exp(-((fk - 1500) / 420) ** 2) + 0.25 * np.exp(-((fk - 2600) / 600) ** 2) + 0.05
+        x += np.sin(k * ph + 0.3 * k) * body * (1 if k % 2 else 0.75) * np.clip(t / (0.02 + 0.003 * k), 0, 1)
+    x = np.tanh(1.3 * x) + 0.09 * bp(noise(d), 900, 5000) * np.clip(t / 0.03, 0, 1)
+    return room(x * np.clip((d - t) / 0.25, 0, 1) * np.exp(-t / 1.6), 0.7, 0.3)
+
+
+@sound
+def toybox():
+    d = 1.4
+    x = sum(g * tone(d, D5 * k, tau=q) for k, g, q in ((1, 1, 0.5), (2.76, 0.45, 0.22), (5.4, 0.25, 0.1), (8.9, 0.12, 0.05)))
+    return room(x + 0.15 * mix(d, (0, bp(noise(0.02), 3000, 9000) * env(0.02, 0.003), 1)), 0.4, 0.2, 8000)
+
+
+@sound
+def pizz():
+    x = pluck(D4, 0.8, 0.35, 0.985) + 0.4 * pluck(D4 * 1.003, 0.8, 0.3, 0.983) + 0.5 * pluck(D4 / 2, 0.8, 0.3, 0.985)
+    return room(lp(x, 3200) * env(0.8, 0.22), 0.5, 0.25)
+
+
+@sound
 def ride():
     x = hp(noise(0.5), 6500) * env(0.5, 0.05) + 0.3 * sum(tone(0.5, f, tau=0.12) for f in (4130, 5320, 6710, 7900))
     return hp(x, 3500)
@@ -217,6 +244,45 @@ def leave():
     return room(mix(1.0, (0, whoosh, 0.6), (0.25, clank, 0.5), (0.25, tone(0.3, 110, 60, tau=0.08), 0.8)), 0.6, 0.3)
 
 
+@sound
+def tube():
+    d = 0.5; t = T(d)
+    air = bp(noise(d), 500, 3200) * np.sin(np.pi * t / d) ** 1.5
+    return room(mix(0.7, (0, air, 0.7), (0, tone(d, 180, 900) * np.sin(np.pi * t / d), 0.6), (0.42, tone(0.2, 520, 260, tau=0.05), 1)), 0.4, 0.3)
+
+
+@sound
+def lever():
+    clunk = sum(tone(0.3, f, tau=0.05) * g for f, g in ((310, 1), (870, 0.6), (1490, 0.4)))
+    down = lp(np.sign(tone(0.7, 420, 55)), 1800) * env(0.7, 0.25)
+    return room(mix(1.0, (0, clunk, 1), (0, lp(noise(0.08), 1500) * env(0.08, 0.015), 0.8), (0.12, down, 0.4)), 0.4, 0.25)
+
+
+@sound
+def cap():
+    def blow(d):
+        t = T(d)
+        return (np.sin(2 * np.pi * np.cumsum(2500 + 130 * np.sign(np.sin(2 * np.pi * 38 * t))) / SR) + 0.25 * bp(noise(d), 2000, 6000)) * np.clip(t / 0.01, 0, 1) * np.clip((d - t) / 0.03, 0, 1)
+    return room(mix(0.5, (0, blow(0.09), 0.8), (0.13, blow(0.22), 1)), 0.3, 0.2)
+
+
+@sound
+def pop(): return room(mix(0.3, (0, tone(0.12, 330, 900, tau=0.03), 1), (0, lp(noise(0.03), 3000) * env(0.03, 0.006), 0.7)), 0.25, 0.2)
+
+
+@sound
+def whew():
+    d = 0.75; t = T(d)
+    sigh = bp(noise(d), 700, 2600) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.8 * np.exp(-t / 0.35)
+    return room(mix(0.9, (0, sigh, 0.8), (0.02, tone(0.5, 1320, 660) * np.sin(np.pi * T(0.5) / 0.5), 0.35)), 0.3, 0.2)
+
+
+@sound
+def medal():
+    p = [(at, tone(1.0, f, tau=0.28) + 0.35 * tone(1.0, f * 2, tau=0.15) + 0.2 * tone(1.0, f * 3, tau=0.08), 0.7) for at, f in ((0, 587), (0.09, 740), (0.18, 880), (0.3, 1175))]
+    return room(mix(1.3, *p), 0.6, 0.3, 7000)
+
+
 # ------------------------------------------------------------------ trouble
 
 @sound
@@ -275,6 +341,12 @@ def rewind():  # loops
     d = 0.8; t = T(d)
     chirp = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.35 * np.sin(2 * np.pi * r / d * t))) / SR) for f, r in ((1450, 7), (2150, 11), (980, 5)))
     return 0.35 * chirp * (0.6 + 0.4 * np.sin(2 * np.pi * 20 * t)) + 0.25 * bp(noise(d), 1500, 6000)
+
+
+@sound
+def crack():
+    def clack(f): return sum(tone(0.12, f * k, tau=0.014) * g for k, g in ((1, 1), (2.7, 0.6), (4.3, 0.4))) + bp(noise(0.12), 900, 4000) * env(0.12, 0.008)
+    return room(mix(0.6, *[(i * 0.085, clack(520 + 90 * (i % 2)), 1) for i in range(5)]), 0.25, 0.25)
 
 
 # ------------------------------------------------------------------ interface

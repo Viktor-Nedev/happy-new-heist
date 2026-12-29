@@ -1,8 +1,8 @@
 // Web Audio: one-shot samples, a scrub player that follows the finger and a band that plays along.
 import { scoreFor, FINALE, worldKey } from './score.js';
 
-const NAMES = ('bass vib harpsi celesta keys trumpet ride brush snap kick tick timp crash riser coin gift treasure key plate shut ' +
-  'clock hide unhide leave caught bark honk hoot zap late rewind click paper stamp star step launch boom crackle cheer hny ' +
+const NAMES = ('bass vib harpsi celesta sax toybox pizz keys trumpet ride brush snap kick tick timp crash riser coin gift treasure key plate shut ' +
+  'clock tube lever cap pop crack whew medal hide unhide leave caught bark honk hoot zap late rewind click paper stamp star step launch boom crackle cheer hny ' +
   'say1 say2 say3 say4 say5 say6 say7 say8 say9 say10').split(' ');
 
 let ctx = null, master, music, sfx, muffle;
@@ -27,6 +27,14 @@ export async function loadAudio(tick) {
     } catch { /* a missing sound must never stop the game */ }
     tick?.();
   }));
+}
+
+// everything that is heard, as a stream for the video clip
+export function listen() {
+  if (!ctx || !ctx.createMediaStreamDestination) return null;
+  const out = ctx.createMediaStreamDestination();
+  master.connect(out);
+  return { stream: out.stream, stop() { master.disconnect(out); } };
 }
 
 export function unlock() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
@@ -55,7 +63,7 @@ export function play(name, { gain = 1, rate = 1, at = 0, bus = sfx, loop = false
   return v;
 }
 
-const sfxFor = { coin: 'coin', gift: 'gift', treasure: 'treasure', key: 'key', plate: 'plate', shut: 'shut', clock: 'clock', hide: 'hide', unhide: 'unhide', exit: 'leave', late: 'late' };
+const sfxFor = { coin: 'coin', gift: 'gift', treasure: 'treasure', key: 'key', plate: 'plate', shut: 'shut', clock: 'clock', hide: 'hide', unhide: 'unhide', exit: 'leave', late: 'late', tube: 'tube', lever: 'lever', cap: 'cap', uncap: 'unhide', pop: 'pop', pick: 'key' };
 export function events(ev, gain = 1) { for (const e of ev) if (sfxFor[e]) play(sfxFor[e], { gain }); }
 
 // ------------------------------------------------------------------ time follows the finger

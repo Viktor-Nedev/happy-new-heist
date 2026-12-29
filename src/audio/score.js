@@ -46,6 +46,9 @@ const WORLD = [
   { key: 0, lead: 'vib', oct: 0, vel: 0.5 },
   { key: -2, lead: 'harpsi', oct: 0, vel: 0.62 },
   { key: 3, lead: 'celesta', oct: -12, vel: 0.4 },
+  { key: -4, lead: 'sax', oct: 0, vel: 0.5 },
+  { key: 5, lead: 'toybox', oct: -12, vel: 0.42 },
+  { key: 1, lead: 'pizz', oct: 0, vel: 0.75 },
 ];
 
 const cache = new Map();

@@ -6,16 +6,18 @@ import '@fontsource/unifrakturcook';
 import { loadSprites } from './assets.js';
 import { loadAudio, unlock, setMuted, hush, audioState } from './audio/engine.js';
 import { save, store } from './save.js';
-import { Loading, Title, Years, Paper, Ending } from './screens.js';
+import { Loading, Title, Years, Paper, Daily, Shop, Movie, Ending, Finale } from './screens.js';
 import { Play } from './play.js';
 import { Replay } from './replay.js';
+import { loadDaily } from './daily.js';
+import { loadMovies } from './movies.js';
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d', { alpha: false });
 
 export const app = {
   g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0,
-  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, ending: Ending },
+  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale },
 
   go(name, args = {}) {
     if (this.next) return;
@@ -43,7 +45,7 @@ canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); tr
 canvas.addEventListener('pointermove', (e) => app.screen?.move?.(...at(e), e.pointerId));
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { unlock(); app.screen?.up?.(...at(e), e.pointerId, n === 'pointercancel'); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (e.repeat && e.code !== 'ArrowLeft') return; unlock(); if (e.code === 'KeyM') return app.mute(); if (['Space', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); app.screen?.key?.(e.code, true); });
+addEventListener('keydown', (e) => { if (e.repeat && e.code !== 'ArrowLeft') return; unlock(); if (e.code === 'KeyM') return app.mute(); if (['Space', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); app.screen?.key?.(e.code, true); });
 addEventListener('keyup', (e) => app.screen?.key?.(e.code, false));
 document.addEventListener('visibilitychange', () => hush(document.hidden));
 
@@ -86,5 +88,6 @@ const load = app.screen;
 Promise.all([
   loadSprites(() => load.tick(), (n) => load.expect(n)),
   loadAudio(() => load.tick()),
+  loadDaily(), loadMovies(),
   ...['400 40px "Titan One"', '600 20px "Fredoka Variable"', '900 40px "Playfair Display"', 'italic 700 20px "Playfair Display"', '700 40px "UnifrakturCook"'].map((f) => document.fonts.load(f).catch(() => {})),
 ]).finally(() => { setMuted(save.muted); app.go('title'); });

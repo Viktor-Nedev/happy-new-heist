@@ -1,11 +1,16 @@
 // Everything around the heist: loading, title, the calendar of years, the morning paper and the ending.
-import { LEVELS } from './levels.js';
+import { LEVELS, WORLDS } from './levels.js';
 import { drawCity } from './render/sky.js';
 import { Snow, Sparks, Fireworks } from './render/fx.js';
 import { text, panel, paragraph, wrap, Buttons, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
 import { sprite, fit, stamp } from './assets.js';
 import { play, Band, setMuffle } from './audio/engine.js';
-import { save, stars, unlocked, nextLevel, cashFor, total, allStars, money, record, store } from './save.js';
+import { save, store, stars, unlocked, nextLevel, cashFor, total, wallet, allStars, money, record, recordDaily, par, streak, dayKey, FIRST, STARS } from './save.js';
+import { HATS, hatSprite, shopOpen } from './shop.js';
+import { daily, untilTomorrow } from './daily.js';
+import { canFilm, keep } from './clip.js';
+import { online, top, submit, nameOf, myName } from './net.js';
+import { hasMovie, movieUrl } from './movies.js';
 
 // the band keeps playing quietly while walking between menus
 let band = null, bandT = 0;
@@ -30,7 +35,7 @@ class Screen {
 }
 
 export class Loading extends Screen {
-  constructor(app) { super(app); this.n = 0; this.of = 51; }
+  constructor(app) { super(app); this.n = 0; this.of = 61; }
   expect(n) { this.of += n; }
   tick() { this.n++; }
   draw(g) {
@@ -53,13 +58,22 @@ export class Title extends Screen {
   }
   resize() {
     const { H } = this.app, started = Object.keys(save.loot).length > 0, y = H - 190;
+    const small = [
+      { label: 'CALENDAR', fill: TEAL, side: '#2b7f78', on: () => this.app.go('years') },
+      ...(daily() ? [{ label: 'DAILY', dot: !save.daily[dayKey()], on: () => { stopMenu(); this.app.go('daily'); } }] : []),
+      ...(shopOpen() ? [{ label: 'HATS', fill: CREAM, side: '#a9977a', on: () => this.app.go('shop') }] : []),
+    ], w = small.length === 1 ? 270 : small.length === 2 ? 250 : 202;
     this.ui.set([
       { x: 360, y, w: 430, h: 112, label: started ? 'CONTINUE' : 'START', main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 58, on: () => this.start(started) },
-      ...(started ? [{ x: 360, y: y + 112, w: 270, h: 60, label: 'ALL YEARS', fill: TEAL, side: '#2b7f78', size: 28, on: () => this.app.go('years') }] : []),
+      ...(started ? small.map((b, i) => ({ ...b, x: 360 + (i - (small.length - 1) / 2) * (w + 18), y: y + 112, w, h: 60, size: 27 })) : []),
       this.soundButton(),
     ]);
   }
-  start(started) { play('treasure', { gain: 0.5 }); stopMenu(); this.app.go('play', { level: started ? nextLevel() : 0 }); }
+  start(started) {
+    play('treasure', { gain: 0.5 }); stopMenu();
+    const go = () => this.app.go('play', { def: LEVELS[started ? nextLevel() : 0] });
+    if (started) go(); else movie(this.app, 'intro', go);
+  }
   update(dt) {
     super.update(dt);
     menuMusic(dt, 0, 2);
@@ -82,83 +96,140 @@ export class Title extends Screen {
       text(g, 'HEIST', 360, ly + 46, 176, { stroke: 32, color: CORAL });
     }
     this.snow.draw(g, 720, H, t);
-    const y = H - 332;
+    const y = H - 332, late = save.finished && !save.returned;
     g.fillStyle = 'rgba(13,20,48,.82)'; g.beginPath(); g.roundRect(70, y - 6, 580, 72, 22); g.fill();
-    text(g, 'Every New Year\u2019s Eve, for exactly ten', 360, y + 16, 25, { font: BODY, weight: 600 });
-    text(g, 'seconds, nobody is watching.', 360, y + 45, 25, { font: BODY, weight: 600 });
+    text(g, late ? 'Midnight never came. December goes on,' : 'Every New Year\u2019s Eve, for exactly ten', 360, y + 16, 25, { font: BODY, weight: 600 });
+    text(g, late ? 'and so do the ten seconds.' : 'seconds, nobody is watching.', 360, y + 45, 25, { font: BODY, weight: 600 });
     this.ui.draw(g, t);
+    for (const b of this.ui.list) if (b.dot) { g.fillStyle = CORAL; g.beginPath(); g.arc(b.x + b.w / 2 - 6, b.y - 28, 12 + Math.sin(t * 5) * 1.5, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); }
   }
 }
 
+// a small round medal: live = one take, fast = beat the clock
+function medal(g, kind, x, y, r) {
+  if (sprite(`dev.medal_${kind}`)) return fit(g, `dev.medal_${kind}`, x, y, r * 2.4, r * 2.4);
+  g.fillStyle = INK; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.fill();
+  g.fillStyle = kind === 'live' ? CORAL : GOLD; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = g.strokeStyle = kind === 'live' ? CREAM : INK; g.lineWidth = r * 0.2; g.lineCap = 'round';
+  g.beginPath();
+  if (kind === 'live') { for (const [a, b] of [[0.2, -0.75], [-0.45, 0.12], [-0.05, 0.12], [-0.2, 0.75], [0.45, -0.12], [0.05, -0.12]]) g.lineTo(x + a * r, y + b * r); g.fill(); } else { g.moveTo(x, y - r * 0.6); g.lineTo(x, y); g.lineTo(x + r * 0.42, y + r * 0.2); g.stroke(); }
+}
+
 export class Years extends Screen {
-  constructor(app) { super(app); this.snow = new Snow(60); this.resize(); }
+  constructor(app, { chapter } = {}) {
+    super(app);
+    this.snow = new Snow(60);
+    this.chapter = chapter ?? (nextLevel() >= FIRST ? 1 : 0);
+    this.resize();
+  }
   resize() {
-    const { H } = this.app, top = 262 + (H - 1280) / 3;
-    this.cells = LEVELS.map((l, i) => ({ l, i, x: 130 + (i % 3) * 230, y: top + Math.floor(i / 3) * 238, open: unlocked(i) }));
+    const { H } = this.app, two = this.chapter === 1, more = (H - 1280) / 3, open = !!save.loot['2026'];
+    const topY = (two ? 240 : 262) + more, pitch = two ? 208 : 232, k = two ? 0.9 : 1;
+    this.cells = LEVELS.slice(two ? FIRST : 0, two ? FIRST * 2 : FIRST).map((l, i) => ({ l, i, k, x: 130 + (i % 3) * 230, y: topY + Math.floor(i / 3) * pitch, open: unlocked(l.i) }));
+    if (two) this.cells.push({ l: LEVELS[24], i: 12, wide: true, k: 1, x: 360, y: topY + 4 * pitch - 4, open: unlocked(24) });
+    const tab = (n, label, x, on) => ({ x, y: H - 62, w: 316, h: 68, label, size: 27, fill: this.chapter === n ? GOLD : '#8fa0bd', side: this.chapter === n ? '#b9762b' : '#5d6f92', on });
     this.ui.set([
       { x: 52, y: 60, w: 66, h: 60, icon: 'ui.home', fill: CREAM, side: '#a9977a', on: () => this.app.go('title') },
       this.soundButton(),
+      tab(0, '2015 \u2013 2026', 188, () => this.turn(0)),
+      { ...tab(1, open ? 'DEC 32 \u2013 43' : '???', 532, () => (open ? this.turn(1) : play('hide', { gain: 0.6 }))) },
     ]);
   }
+  turn(n) { if (n === this.chapter) return; this.chapter = n; this.t = 0; play('paper', { gain: 0.5 }); this.resize(); }
   down(x, y) {
     super.down(x, y);
     if (this.held) return;
-    const c = this.cells.find((q) => Math.abs(x - q.x) < 100 && Math.abs(y - q.y) < 105);
+    const c = this.cells.find((q) => Math.abs(x - q.x) < (q.wide ? 325 : 100) && Math.abs(y - q.y) < (q.wide ? 74 : 105 * q.k));
     if (!c) return;
     if (!c.open) { play('hide', { gain: 0.6 }); this.nope = c.i; this.nopeT = 0.35; return; }
     play('treasure', { gain: 0.4 }); stopMenu();
-    this.app.go('play', { level: c.i });
+    this.app.go('play', { def: c.l });
   }
-  key(code, on) { if (on && code === 'Escape') this.app.go('title'); }
-  update(dt) { super.update(dt); this.nopeT = Math.max(0, (this.nopeT || 0) - dt); menuMusic(dt, 0, 2); }
+  key(code, on) { if (on && code === 'Escape') this.app.go('title'); if (on && code === 'ArrowRight' && save.loot['2026']) this.turn(1); if (on && code === 'ArrowLeft') this.turn(0); }
+  update(dt) { super.update(dt); this.nopeT = Math.max(0, (this.nopeT || 0) - dt); menuMusic(dt, this.chapter ? 2 : 0, 2); }
   draw(g) {
-    const { H } = this.app, t = this.app.time, now = nextLevel();
-    drawCity(g, 720, H, 0.62);
-    this.snow.draw(g, 720, H, t);
-    text(g, 'ONE JOB A YEAR', 360, 60, 44, { color: GOLD, stroke: 12 });
-    text(g, `${allStars()}/36`, 262, 112, 30, { align: 'right' }); fit(g, 'ui.star', 286, 110, 32, 32);
-    text(g, `Haul ${money(total())}`, 330, 112, 30, { align: 'left' });
+    const { H } = this.app, t = this.app.time, now = LEVELS[nextLevel()];
+    drawHideout(g, 720, H, 0.62);
+    if (!sprite('calendar-bg')) this.snow.draw(g, 720, H, t);
+    text(g, this.chapter ? 'DECEMBER GOES ON' : 'ONE JOB A YEAR', 360, 60, 44, { color: GOLD, stroke: 12, max: 470 });
+    text(g, `${allStars()}/${STARS}`, 262, 112, 30, { align: 'right', stroke: 7 }); fit(g, 'ui.star', 286, 110, 32, 32);
+    text(g, `Haul ${money(total())}`, 330, 112, 30, { align: 'left', stroke: 7 });
     for (const c of this.cells) {
-      const e = 1 - (1 - Math.min(1, Math.max(0, this.t * 3.4 - c.i * 0.12))) ** 3, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
-      const mask = save.loot[c.l.year] || 0, cur = c.i === now && c.open && !mask;
+      const e = (1 - (1 - Math.min(1, Math.max(0, this.t * 3.4 - c.i * 0.12))) ** 3) * c.k, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
+      const mask = save.loot[c.l.id] || 0, cur = c.l === now && c.open && !mask;
       g.save(); g.translate(c.x + wob, c.y); g.scale(e * (cur ? 1 + Math.sin(t * 4) * 0.02 : 1), e);
-      panel(g, -98, -104, 196, 204, 20, c.open ? CREAM : '#8fa0bd', cur ? GOLD : INK, cur ? 9 : 6);
-      g.fillStyle = c.open ? CORAL : '#5d6f92'; g.beginPath(); g.roundRect(-94, -100, 188, 42, [17, 17, 0, 0]); g.fill();
-      text(g, 'DEC 31', 0, -78, 23);
-      g.fillStyle = INK; for (const x of [-52, 52]) { g.beginPath(); g.roundRect(x - 5, -114, 10, 24, 5); g.fill(); }
-      text(g, String(c.l.year), 0, -28, 48, { color: c.open ? INK : '#4a5a7c' });
-      if (c.open) {
-        if (mask & 4) fit(g, `loot.${c.l.year}`, 0, 27, 66, 62);
-        else text(g, '?', 0, 28, 58, { color: '#c9a877' });
-        for (let i = 0; i < 3; i++) fit(g, i < stars(mask) ? 'ui.star' : 'ui.star_empty', -42 + i * 42, 76, 34, 34);
-      } else fit(g, 'ui.lock', 0, 42, 66, 66);
+      if (c.wide) this.wide(g, c, mask, cur); else this.page(g, c, mask, cur);
       g.restore();
     }
     this.ui.draw(g, t);
   }
+  page(g, c, mask, cur) {
+    panel(g, -98, -104, 196, 204, 20, c.open ? CREAM : '#8fa0bd', cur ? GOLD : INK, cur ? 9 : 6);
+    g.fillStyle = c.open ? CORAL : '#5d6f92'; g.beginPath(); g.roundRect(-94, -100, 188, 42, [17, 17, 0, 0]); g.fill();
+    const day = !c.l.year;
+    text(g, day ? c.l.date[1] : c.l.date[0], 0, -78, 23);
+    g.fillStyle = INK; for (const x of [-52, 52]) { g.beginPath(); g.roundRect(x - 5, -114, 10, 24, 5); g.fill(); }
+    text(g, day ? c.l.date[0] : c.l.date[1], 0, -28, day ? 42 : 48, { color: c.open ? INK : '#4a5a7c' });
+    if (!c.open) return fit(g, 'ui.lock', 0, 42, 66, 66);
+    if (mask & 4) fit(g, `loot.${c.l.id}`, 0, 27, 66, 62);
+    else text(g, '?', 0, 28, 58, { color: '#c9a877' });
+    for (let i = 0; i < 3; i++) fit(g, i < stars(mask) ? 'ui.star' : 'ui.star_empty', -42 + i * 42, 76, 34, 34);
+    if (save.live[c.l.id]) medal(g, 'live', -72, 22, 13);
+    if (save.fast[c.l.id]) medal(g, 'fast', 72, 22, 13);
+  }
+  wide(g, c, mask, cur) {
+    panel(g, -326, -66, 652, 132, 24, c.open ? CREAM : '#8fa0bd', cur ? GOLD : INK, cur ? 9 : 6);
+    if (!c.open) { fit(g, 'ui.lock', -262, 0, 72, 72); text(g, 'JAN 1, 2027', 30, -16, 50, { color: '#4a5a7c' }); text(g, 'Finish every December day first', 30, 30, 25, { font: BODY, weight: 600, color: '#4a5a7c' }); return; }
+    fit(g, 'loot.2026', -262, 0, 100, 100, { rot: Math.sin(this.app.time * 1.6) * 0.06 });
+    text(g, 'JAN 1, 2027', 10, -18, 54, { color: CORAL, stroke: 10 });
+    text(g, mask ? 'Midnight is back where it belongs' : 'One last job: put it back', 10, 30, 27, { font: BODY, weight: 600, color: INK });
+    for (let i = 0; i < 3; i++) fit(g, i < stars(mask) ? 'ui.star' : 'ui.star_empty', 238 + (i % 2) * 44, i === 2 ? 26 : -18, 38, 38);
+  }
+}
+
+function drawHideout(g, w, h, dim) {
+  if (sprite('calendar-bg')) drawCity(g, w, h, 0.25, 'calendar-bg'); else drawCity(g, w, h, dim);
 }
 
 export class Paper extends Screen {
+  // a: { def, live, mask, steps, photo, hist, lines, close, movie, news }
   constructor(app, a) {
     super(app);
     Object.assign(this, a);
-    this.def = LEVELS[a.level];
-    this.before = save.loot[this.def.year] || 0;
-    record(this.def, a.mask, a.steps);
-    this.cash = cashFor(this.def, a.mask);
-    this.fx = new Sparks(); this.hits = 0;
+    const d = this.def, again = !!a.news;
+    if (!again) {
+      this.news = d.day ? recordDaily(d.day, a) : record(d, { ...a, whews: a.close });
+      this.news.sent = submit(d.id, a.live, a.lines, d.duo).then((r) => { this.news.rank = r; });
+    }
+    this.cash = d.day ? 0 : cashFor(d, a.mask);
+    this.fx = new Sparks(); this.hits = again ? 3 : 0;
+    if (again) this.t = 3;
     play('paper');
     this.resize();
   }
   resize() {
-    const { H } = this.app, y = H - 88, last = this.level === LEVELS.length - 1;
-    this.ui.set([
-      { x: 84, y, w: 104, h: 92, icon: 'ui.home', fill: CREAM, side: '#a9977a', on: () => this.app.go('years') },
-      { x: 212, y, w: 104, h: 92, icon: 'ui.rewind', fill: TEAL, side: '#2b7f78', on: () => this.go('play', this.level) },
-      { x: 484, y, w: 390, h: 92, label: last ? 'THE END?' : `NEXT: ${this.def.year + 1}`, main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 44, on: () => (last ? this.app.go('ending') : this.go('play', this.level + 1)) },
-    ]);
+    const { H } = this.app, y = H - 88, d = this.def, next = LEVELS[d.i + 1];
+    const label = d.day ? 'RESULT' : d.id === '2026' ? 'THE END?' : d.id === 'd43' ? 'LAST JOB' : next ? 'NEXT' : 'MIDNIGHT!';
+    const film = this.movie ? { icon: 'ui.play', sub: 'SAVE', pulse: true, fill: GOLD, on: () => keep(this.movie, `happy-new-heist-${d.id}`) } : { icon: 'ui.play', sub: 'CLIP', fill: GOLD, on: () => this.film() };
+    const small = [
+      { icon: 'ui.home', sub: 'HOME', fill: CREAM, side: '#a9977a', on: () => { if (d.day) { stopMenu(); this.app.go('daily'); } else this.app.go('years', { chapter: d.i >= FIRST ? 1 : 0 }); } },
+      { icon: 'ui.rewind', sub: 'AGAIN', fill: TEAL, side: '#2b7f78', on: () => this.play(d, this.live) },
+      ...(d.duo ? [] : [{ icon: 'ui.watch', sub: 'LIVE', fill: CORAL, side: '#a93d35', color: CREAM, pulse: !d.day && !save.live[d.id] && stars(this.mask) === 3, on: () => this.play(d, true) }]),
+      ...(canFilm() && this.hist ? [film] : []),
+    ].map((b, i) => ({ ...b, x: 66 + i * 104, y, w: 90, h: 92 }));
+    const from = 66 + small.length * 104 - 40;
+    this.ui.set([...small, { x: (from + 696) / 2, y, w: 696 - from, h: 92, label, main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 42, on: () => this.onward() }]);
   }
-  go(s, level) { stopMenu(); this.app.go(s, { level }); }
+  play(def, live) { stopMenu(); this.app.go('play', { def, live }); }
+  film() { stopMenu(); this.app.go('replay', { def: this.def, live: this.live, hist: this.hist, lines: this.lines, rec: true, news: this.news }); }
+  onward() {
+    const d = this.def, { app } = this;
+    if (d.day) { stopMenu(); return app.go('daily', { just: true }); }
+    if (d.id === '2026') { stopMenu(); return movie(app, 'stolen', () => app.go('ending')); }
+    if (d.deliver) { stopMenu(); return movie(app, 'returned', () => app.go('finale')); }
+    const next = LEVELS[d.i + 1];
+    if (unlocked(next.i)) this.play(next); else app.go('years', { chapter: d.i >= FIRST ? 1 : 0 });
+  }
   down(x, y) { if (this.t < 1.1) return; super.down(x, y); }
   update(dt) {
     super.update(dt); this.fx.update(dt);
@@ -168,9 +239,10 @@ export class Paper extends Screen {
       if (this.hits < stars(this.mask)) { play('stamp'); play('star', { gain: 0.6, rate: 1 + this.hits * 0.19 }); this.app.shake = 0.4; this.fx.burst(240 + this.hits * 120, this.app.H - 222, 22, { colors: ['#ffd166', '#fff3d6'] }); }
       this.hits++;
     }
+    if ((this.news.live || this.news.fast) && !this.rang && this.t > 2.3 && this.t < 4) { this.rang = true; play('medal', { gain: 0.8 }); this.fx.burst(640, this.app.H - 226, 30); }
   }
   draw(g) {
-    const { H } = this.app, d = this.def, t = this.app.time;
+    const { H } = this.app, d = this.def, t = this.app.time, { news } = this;
     drawCity(g, 720, H, 0.55);
     const q = Math.min(1, this.t / 0.75), e = 1 - (1 - q) ** 3;
     g.save();
@@ -183,15 +255,16 @@ export class Paper extends Screen {
     else { g.fillStyle = '#f3e6c8'; g.fillRect(-w / 2, -h / 2, w, h); }
     g.translate(-10 * u, 0); // the sheet behind sticks out on the right
     const small = { font: PRESS, weight: 'italic 700', color: ink };
-    text(g, `January 1, ${d.year + (d.year < 2026 ? 1 : 0)}`, -half, at(262), 19, { ...small, align: 'left' });
-    text(g, d.year < 2026 ? 'Price: one donut' : 'Price: still last year\u2019s', half, at(262), 19, { ...small, align: 'right' });
+    const date = d.day ? `${d.weekday}, ${d.date[0]}, ${d.date[1]}` : d.year ? `January 1, ${d.year + (d.year < 2026 ? 1 : 0)}` : d.deliver ? 'January 1, 2027' : `December ${+d.id.slice(1) + 1}, 2026`;
+    text(g, date, -half, at(262), 19, { ...small, align: 'left' });
+    text(g, d.day ? 'Special edition' : d.deliver ? 'Free today' : d.year < 2026 ? 'Price: one donut' : 'Price: still last year\u2019s', half, at(262), 19, { ...small, align: 'right' });
     text(g, 'The Midnight Times', 0, at(386), 62, { font: MAST, color: ink, weight: 700, max: half * 2 - 10 });
     const one = wrap(g, d.headline, half * 2, 62, PRESS, 900).length === 1, size = one ? 78 : 50;
     const lines = one ? [d.headline] : wrap(g, d.headline, half * 2, size, PRESS, 900);
     lines.forEach((l, i) => text(g, l, 0, at(one ? 566 : 530 + i * 88), size, { font: PRESS, weight: 900, color: ink, max: half * 2 }));
     text(g, d.sub, 0, at(one ? 676 : 698), 23, { ...small, max: half * 2 });
     if (this.photo) g.drawImage(this.photo, -half + 6, at(764), half * 2 - 12, 509 * u);
-    text(g, `The ${d.loot.replace(/^The /, '')}, seconds before it left. Photo: security camera`, 0, at(1321), 15.5, { ...small, max: half * 2 });
+    text(g, d.deliver ? 'The ball, seconds after it came home. Photo: security camera' : `${d.loot.replace(/^(The|A) /, 'The ').replace(/^(?!The |His )/, 'The ')}, seconds before it left. Photo: security camera`, 0, at(1321), 15.5, { ...small, max: half * 2 });
     g.restore();
 
     if (this.t > 1) {
@@ -201,13 +274,169 @@ export class Paper extends Screen {
         fit(g, 'ui.star_empty', x, y, 92, 92, { alpha: 0.9 });
         if (got && k > 0) fit(g, 'ui.star', x, y, 104, 104, { scale: 2.2 - 1.2 * k, rot: (1 - k) * 0.6, alpha: k });
       }
-      this.fx.draw(g);
-      const c = Math.min(1, Math.max(0, (this.t - 1.2) / 0.9));
-      text(g, `+${money(Math.round(this.cash * c))}`, 40, y - 74, 40, { align: 'left', color: GOLD, stroke: 10 });
+      const c = Math.min(1, Math.max(0, (this.t - 1.2) / 0.9)), sum = this.cash + (news.bonus || 0);
+      if (sum) text(g, `+${money(sum * c)}`, 40, y - 74, 40, { align: 'left', color: GOLD, stroke: 10 });
       text(g, `${((600 - this.steps) / 60).toFixed(1)}s to spare`, 680, y - 74, 32, { align: 'right', color: CREAM, stroke: 10 });
-      if (stars(this.mask) < 3 && this.t > 2.2) text(g, 'Some loot was left behind', 360, y + 66, 24, { font: BODY, weight: 600, stroke: 6 });
+      if (this.t > 2.2) {
+        const won = [news.live && ['live', 'ONE TAKE!'], news.fast && ['fast', 'SPEEDY!']].filter(Boolean);
+        won.forEach(([m, label], i) => { const x = i ? 80 : 640; medal(g, m, x, y - 8, 30); text(g, label, x, y + 40, 21, { stroke: 7, color: GOLD }); });
+        const note = stars(this.mask) < 3 ? 'Some loot was left behind'
+          : this.close && news.bonus ? `${this.close} close call${this.close > 1 ? 's' : ''}! Danger money added`
+            : par(d.id) && !save.fast[d.id] ? `All loot in ${(par(d.id) / 60).toFixed(1)}s earns a medal` : '';
+        const rank = news.rank ? `${this.live ? 'Live rank' : 'World rank'} ${news.rank.rank} of ${news.rank.of}` : '';
+        text(g, rank && note ? `${rank} \u00b7 ${note}` : rank || note, 360, y + 66, 24, { font: BODY, weight: 600, stroke: 6, max: 680 });
+      }
+      this.fx.draw(g);
       this.ui.draw(g, t);
     }
+  }
+}
+
+// ------------------------------------------------------------------ the heist of the day
+
+export class Daily extends Screen {
+  constructor(app) { super(app); this.snow = new Snow(60); this.def = daily(); this.resize(); if (this.def) top(this.def.id).then((r) => { this.board = r; }); }
+  resize() {
+    const { H } = this.app, done = this.def && save.daily[this.def.day], y = H - 96;
+    this.ui.set([
+      { x: 52, y: 60, w: 66, h: 60, icon: 'ui.home', fill: CREAM, side: '#a9977a', on: () => { stopMenu(); this.app.go('title'); } },
+      this.soundButton(),
+      ...(this.def ? [{ x: done ? 200 : 360, y, w: done ? 310 : 430, h: 104, label: done ? 'AGAIN' : 'STEAL IT', main: true, pulse: !done, fill: CORAL, side: '#a93d35', color: CREAM, size: done ? 44 : 54, on: () => { stopMenu(); this.app.go('play', { def: this.def }); } }] : []),
+      ...(done ? [{ x: 530, y, w: 310, h: 104, label: this.said || 'SHARE', size: 44, on: () => this.share() }] : []),
+    ]);
+  }
+  async share() {
+    const d = this.def, r = save.daily[d.day], days = streak();
+    const line = `Happy New Heist, ${d.date[0]}\n${r.loot & 1 ? '\ud83e\ude99' : '\u2b1b'}${r.loot & 2 ? '\ud83c\udf81' : '\u2b1b'}${r.loot & 4 ? '\ud83d\udc8e' : '\u2b1b'} ${((600 - r.steps) / 60).toFixed(1)}s to spare${this.board?.rank ? `, rank ${this.board.rank}` : ''}${days > 1 ? `\n\ud83d\udd25 ${days} days in a row` : ''}`;
+    try { if (matchMedia('(pointer: coarse)').matches && navigator.share) await navigator.share({ text: line }); else { await navigator.clipboard.writeText(line); this.said = 'COPIED!'; } } catch (e) { if (e.name !== 'AbortError') this.said = copy(line) ? 'COPIED!' : 'SORRY'; }
+    this.resize();
+  }
+  key(code, on) { super.key(code, on); if (on && code === 'Escape') { stopMenu(); this.app.go('title'); } }
+  update(dt) { super.update(dt); menuMusic(dt, this.def ? this.def.world : 0, 3); }
+  draw(g) {
+    const { H } = this.app, t = this.app.time, d = this.def, dy = (H - 1280) / 3;
+    drawHideout(g, 720, H, 0.6);
+    if (!sprite('calendar-bg')) this.snow.draw(g, 720, H, t);
+    text(g, 'HEIST OF THE DAY', 360, 60, 44, { color: GOLD, stroke: 12, max: 470 });
+    if (!d) { text(g, 'Come back when you are online', 360, H / 2, 32, { font: BODY, weight: 600 }); this.ui.draw(g, t); return; }
+    const e = 1 - (1 - Math.min(1, this.t / 0.4)) ** 3, res = save.daily[d.day];
+    g.save(); g.translate(360, 330 + dy); g.scale(e, e);
+    panel(g, -270, -200, 540, 400, 30);
+    g.fillStyle = CORAL; g.beginPath(); g.roundRect(-266, -196, 532, 78, [26, 26, 0, 0]); g.fill();
+    text(g, d.weekday.toUpperCase(), 0, -154, 44, { stroke: 10 });
+    g.fillStyle = INK; for (const x of [-170, 170]) { g.beginPath(); g.roundRect(x - 8, -216, 16, 40, 8); g.fill(); }
+    text(g, d.date[0], -112, -46, 76, { color: INK, max: 250 });
+    text(g, WORLDS[d.world].name, -112, 14, 28, { font: BODY, weight: 600, color: '#5b4636' });
+    for (let i = 0; i < 5; i++) { g.globalAlpha = i < d.hard ? 1 : 0.2; fit(g, 'ui.lock', -196 + i * 42, 66, 38, 38); } g.globalAlpha = 1;
+    const gl = g.createRadialGradient(134, 6, 10, 134, 6, 130);
+    gl.addColorStop(0, 'rgba(255,190,60,.7)'); gl.addColorStop(1, 'rgba(255,190,60,0)');
+    g.fillStyle = gl; g.fillRect(4, -118, 260, 250);
+    fit(g, d.prize, 134, 2 + Math.sin(t * 2.4) * 5, 170, 170, { rot: Math.sin(t * 1.7) * 0.05 });
+    text(g, d.loot, 134, 106, 28, { color: INK, max: 240 });
+    if (res) { for (let i = 0; i < 3; i++) fit(g, i < stars(res.loot) ? 'ui.star' : 'ui.star_empty', -196 + i * 58, 144, 52, 52); text(g, `${((600 - res.steps) / 60).toFixed(1)}s left`, 104, 152, 34, { color: CORAL }); }
+    else text(g, d.tip, 0, 156, 25, { font: BODY, weight: 600, color: '#5b4636', max: 490 });
+    g.restore();
+    const days = streak(), y = 590 + dy;
+    text(g, days ? `${days} day${days > 1 ? 's' : ''} in a row` : 'Start a streak today', 360, y, 38, { color: days ? GOLD : CREAM, stroke: 10 });
+    if (days) for (const x of [-1, 1]) flame(g, 360 + x * (150 + String(days).length * 14), y - 2, 26, t);
+    if (online) this.ranks(g, 640 + dy, t); else text(g, 'The same map for everyone in the world', 360, y + 60, 27, { font: BODY, weight: 600, stroke: 6 });
+    text(g, `Next one in ${untilTomorrow()}`, 360, H - 186, 28, { color: '#a9c3e6', stroke: 7 });
+    this.ui.draw(g, t);
+  }
+  ranks(g, y) {
+    const b = this.board, rows = b?.rows || [];
+    g.fillStyle = 'rgba(13,20,48,.84)'; g.beginPath(); g.roundRect(70, y, 580, 424, 26); g.fill();
+    g.strokeStyle = GOLD; g.lineWidth = 3; g.stroke();
+    text(g, 'BEST THIEVES TODAY', 360, y + 36, 28, { color: GOLD });
+    if (!rows.length) text(g, b === undefined ? 'Asking around...' : b ? 'Nobody yet. Be the first!' : 'No word from the others right now', 360, y + 210, 28, { font: BODY, weight: 600 });
+    rows.slice(0, 7).forEach((r, i) => {
+      const yy = y + 84 + i * 44, mine = r.player === save.player;
+      if (mine) { g.fillStyle = 'rgba(255,201,77,.18)'; g.fillRect(82, yy - 21, 556, 42); }
+      text(g, String(i + 1), 112, yy, 27, { color: i < 3 ? GOLD : '#a9c3e6' });
+      text(g, nameOf(r.player), 142, yy, 26, { font: BODY, weight: 600, align: 'left', color: mine ? GOLD : CREAM, max: 270 });
+      for (let k = 0; k < stars(r.loot); k++) fit(g, 'ui.star', 440 + k * 28, yy - 1, 26, 26);
+      text(g, `${((600 - r.steps) / 60).toFixed(2)}s`, 632, yy, 26, { align: 'right' });
+    });
+    if (b?.rank) text(g, `You are ${myName()}, number ${b.rank} of ${b.of}`, 360, y + 398, 24, { font: BODY, weight: 600, color: GOLD, max: 540 });
+  }
+}
+function flame(g, x, y, r, t) {
+  if (sprite('dev.flame')) return fit(g, 'dev.flame', x, y, r * 2, r * 2, { rot: Math.sin(t * 7 + x) * 0.08 });
+  for (const [k, c] of [[1, CORAL], [0.62, GOLD]]) { const h = r * k * (1.5 + Math.sin(t * 9 + x) * 0.12); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - h); g.quadraticCurveTo(x + r * k, y, x + r * k * 0.7, y + r * 0.5); g.arc(x, y + r * 0.5, r * k * 0.7, 0, Math.PI); g.quadraticCurveTo(x - r * k, y, x, y - h); g.fill(); }
+}
+// the clipboard is often closed inside a game frame; this old way still works there
+function copy(str) {
+  const a = Object.assign(document.createElement('textarea'), { value: str });
+  a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* no clipboard at all */ }
+  a.remove(); return ok;
+}
+
+// ------------------------------------------------------------------ hats
+
+export class Shop extends Screen {
+  constructor(app) { super(app); this.fx = new Sparks(); this.resize(); }
+  resize() {
+    const topY = 480 + (this.app.H - 1280) / 3;
+    this.cells = HATS.map((h, i) => ({ h, i, x: 130 + (i % 3) * 230, y: topY + Math.floor(i / 3) * 190 }));
+    this.ui.set([{ x: 52, y: 60, w: 66, h: 60, icon: 'ui.home', fill: CREAM, side: '#a9977a', on: () => this.app.go('title') }, this.soundButton()]);
+  }
+  down(x, y) {
+    super.down(x, y);
+    if (this.held) return;
+    const c = this.cells.find((q) => Math.abs(x - q.x) < 104 && Math.abs(y - q.y) < 88);
+    if (!c) return;
+    const own = save.hats.includes(c.i);
+    if (!own && wallet() < c.h.price) { play('hide', { gain: 0.6 }); this.nope = c.i; this.nopeT = 0.35; return; }
+    if (!own) { save.hats.push(c.i); save.spent += c.h.price; play('treasure', { gain: 0.6 }); this.fx.burst(c.x, c.y, 34); } else play('gift', { gain: 0.5 });
+    save.hat = c.i; store();
+  }
+  key(code, on) { if (on && code === 'Escape') this.app.go('title'); }
+  update(dt) { super.update(dt); this.fx.update(dt); this.nopeT = Math.max(0, (this.nopeT || 0) - dt); menuMusic(dt, 0, 3); }
+  draw(g) {
+    const { H } = this.app, t = this.app.time, mid = 290 + (H - 1280) / 4;
+    drawHideout(g, 720, H, 0.6);
+    text(g, 'HATS', 360, 60, 52, { color: GOLD, stroke: 13 });
+    text(g, money(wallet()), 360, 116, 38, { stroke: 10 });
+    const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6;
+    stamp(g, save.hat ? 'bare.run_d0' : 'raccoon.run_d0', 360, mid + 92 - bob, s);
+    if (save.hat) stamp(g, hatSprite(save.hat), 360, mid + 92 - bob - s * 0.73, s * 0.42);
+    for (const c of this.cells) {
+      const own = save.hats.includes(c.i), on = save.hat === c.i, rich = own || wallet() >= c.h.price, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
+      g.save(); g.translate(c.x + wob, c.y);
+      panel(g, -102, -84, 204, 168, 20, own ? CREAM : rich ? '#ffe3a3' : '#8fa0bd', on ? GOLD : INK, on ? 9 : 6);
+      fit(g, hatSprite(c.i), 0, -20, 130, 92, { alpha: rich ? 1 : 0.55 });
+      text(g, own ? c.h.name : money(c.h.price), 0, 54, own ? 22 : 28, { color: INK, max: 184 });
+      g.restore();
+    }
+    this.fx.draw(g);
+    this.ui.draw(g, t);
+  }
+}
+
+// ------------------------------------------------------------------ films between the chapters
+
+function movie(app, name, then) { if (hasMovie(name)) app.go('movie', { name, then }); else then(); }
+
+export class Movie extends Screen {
+  constructor(app, { name, then }) {
+    super(app);
+    this.then = then;
+    const v = (this.v = document.createElement('video'));
+    v.src = movieUrl(name); v.playsInline = true; v.muted = save.muted; v.volume = 0.8;
+    v.onended = v.onerror = () => this.end();
+    v.play().catch(() => { v.muted = true; v.play().catch(() => this.end()); });
+  }
+  end() { if (this.over) return; this.over = true; this.then(); }
+  leave() { this.v.onended = this.v.onerror = null; this.v.pause(); this.v.removeAttribute('src'); this.v.load(); }
+  down(x, y) { if (this.t > 0.6 && x > 480 && y > this.app.H - 150) { play('click'); this.end(); } }
+  key(code, on) { if (on && ['Space', 'Enter', 'Escape'].includes(code)) this.end(); }
+  update(dt) { super.update(dt); if (this.t > 5 && !this.v.currentTime) this.end(); if (this.t > 16) this.end(); }
+  draw(g) {
+    const { H } = this.app, v = this.v;
+    g.fillStyle = '#070a1c'; g.fillRect(0, 0, 720, H);
+    if (v.readyState >= 2 && v.videoWidth) { const k = Math.max(720 / v.videoWidth, H / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; g.drawImage(v, (720 - w) / 2, (H - h) / 2, w, h); }
+    if (this.t > 0.6) text(g, 'SKIP \u25b8', 640, H - 60, 32, { color: GOLD, stroke: 9 });
   }
 }
 
@@ -222,7 +451,9 @@ export class Ending extends Screen {
     this.resize();
   }
   resize() {
-    this.ui.set([{ x: 360, y: this.app.H - 96, w: 430, h: 96, label: allStars() === 36 ? 'TITLE' : `FIND ALL 36`, main: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 44, on: () => this.app.go(allStars() === 36 ? 'title' : 'years') }]);
+    this.ui.set([
+      { x: 360, y: this.app.H - 108, w: 470, h: 108, label: 'DECEMBER 32?', main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 48, on: () => { stopMenu(); this.app.go('play', { def: LEVELS[FIRST] }); } },
+    ]);
   }
   update(dt) {
     super.update(dt); this.sky.update(dt); menuMusic(dt, 2, 3);
@@ -238,9 +469,49 @@ export class Ending extends Screen {
     const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6));
     text(g, '2027 CANCELLED', 360, 110, 74, { color: GOLD, stroke: 20, max: 660, alpha: a(0.3) });
     g.save(); g.globalAlpha = a(1.3);
-    paragraph(g, 'With the ball gone, midnight never came. It is still 2026, and nobody has to keep their resolutions.', 360, 186, 600, 30, { stroke: 8 });
+    paragraph(g, 'With the ball gone, midnight never came. Tomorrow is December 32. It is New Year\u2019s Eve again, and nobody is watching. Again.', 360, 186, 620, 30, { stroke: 8 });
     g.restore();
-    text(g, `Total haul ${money(total())}`, 360, 330, 46, { color: CREAM, stroke: 12, alpha: a(2.2) });
+    text(g, `Total haul ${money(total())}`, 360, 336, 46, { color: CREAM, stroke: 12, alpha: a(2.2) });
+    this.ui.draw(g, t);
+  }
+}
+
+// the ball is back: midnight at last
+export class Finale extends Screen {
+  constructor(app) {
+    super(app);
+    save.returned = true; store();
+    this.snow = new Snow(70); this.fx = new Sparks(); this.fx.confetti(720, 160);
+    this.sky = new Fireworks(() => play('launch', { gain: 0.1 }), () => play('boom', { gain: 0.16 }));
+    this.next = 0.3;
+    play('cheer', { gain: 0.5 }); play('hny', { gain: 0.7 });
+    this.resize();
+  }
+  resize() {
+    const all = allStars() === STARS;
+    this.ui.set([
+      { x: 360, y: this.app.H - 170, w: 470, h: 100, label: all ? 'TITLE' : `FIND ALL ${STARS}`, main: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 46, on: () => this.app.go(all ? 'title' : 'years', { chapter: 0 }) },
+      ...(daily() ? [{ x: 360, y: this.app.H - 62, w: 360, h: 68, label: 'HEIST OF THE DAY', size: 28, on: () => { stopMenu(); this.app.go('daily'); } }] : []),
+    ]);
+  }
+  update(dt) {
+    super.update(dt); this.sky.update(dt); this.fx.update(dt); menuMusic(dt, 2, 3);
+    this.next -= dt;
+    if (this.next < 0) { this.sky.launch(60 + Math.random() * 600, this.app.H * 0.6, 120 + Math.random() * 330); this.next = 0.35 + Math.random() * 0.6; }
+  }
+  draw(g) {
+    const { H } = this.app, t = this.app.time, art = sprite('ending-2');
+    drawCity(g, 720, H, 0, art ? 'ending-2' : 'title-bg');
+    this.sky.draw(g, 720, H);
+    if (!art) { fit(g, 'loot.2026', 360, H * 0.46, 240, 240, { rot: Math.sin(t) * 0.04 }); stamp(g, 'raccoon.cheer', 300, H * 0.76, 260); stamp(g, 'ferret.cheer', 500, H * 0.76, 190); }
+    this.snow.draw(g, 720, H, t); this.fx.draw(g);
+    const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6));
+    text(g, 'HAPPY NEW YEAR', 360, 104, 80, { color: GOLD, stroke: 22, max: 670, alpha: a(0.2) });
+    text(g, '2027', 360, 206, 120, { color: CORAL, stroke: 26, alpha: a(0.9) });
+    g.save(); g.globalAlpha = a(1.6);
+    paragraph(g, 'The best thing he ever stole was a year. The best thing he ever did was give it back.', 360, 298, 600, 30, { stroke: 8 });
+    g.restore();
+    text(g, `${allStars()}/${STARS} stars \u00b7 ${money(total())}`, 360, 392, 34, { color: CREAM, stroke: 10, alpha: a(2.3) });
     this.ui.draw(g, t);
   }
 }

@@ -19,12 +19,18 @@ export async function loadSprites(tick, total) {
 export const sprite = (name) => sprites[name] || null;
 
 const EMOJI = {
-  raccoon: '🦝', bulldog: '🐶', goose: '🦢', owl: '🦉',
+  raccoon: '🦝', bare: '🦝', ferret: '🦦', nutcracker: '💂', bulldog: '🐶', goose: '🦢', owl: '🦉',
   'loot.2015': '🍩', 'loot.2016': '🎂', 'loot.2017': '🥐', 'loot.2018': '🏠', 'loot.2019': '👺', 'loot.2020': '🥚',
   'loot.2021': '💎', 'loot.2022': '🐦', 'loot.2023': '🍾', 'loot.2024': '🕰️', 'loot.2025': '🎩', 'loot.2026': '🪩',
+  'loot.d32': '🖼️', 'loot.d33': '🥸', 'loot.d34': '🔗', 'loot.d35': '🚓', 'loot.d36': '🧸', 'loot.d37': '🎠', 'loot.d38': '🚂', 'loot.d39': '📜',
+  'loot.d40': '🐷', 'loot.d41': '⌛', 'loot.d42': '🚪', 'loot.d43': '💌', 'loot.jan1': '🪩',
+  'dev.cap': '👮', 'dev.keyring': '🗝️', 'dev.flame': '🔥',
   'dev.coin': '🪙', 'dev.gift': '🎁', 'dev.key': '🗝️', 'dev.clock': '⏰', 'dev.box': '📦', 'dev.lantern': '🏮',
   'bakery.0': '🧁', 'bakery.1': '🍞', 'bakery.2': '☕', 'bakery.3': '🔥', 'bakery.4': '🌾', 'bakery.5': '🥖', 'bakery.6': '🎂', 'bakery.7': '🎄',
   'museum.0': '🦖', 'museum.1': '🏺', 'museum.2': '⚱️', 'museum.3': '🏛️', 'museum.4': '🛡️', 'museum.5': '🪑', 'museum.6': '➰', 'museum.7': '🌴',
+  'police.0': '🗄️', 'police.1': '🗃️', 'police.2': '⛓️', 'police.3': '☕', 'police.4': '📦', 'police.5': '🪑', 'police.6': '🚧', 'police.7': '🚰',
+  'factory.0': '🎁', 'factory.1': '🧸', 'factory.2': '⚙️', 'factory.3': '🔨', 'factory.4': '🧱', 'factory.5': '🐻', 'factory.6': '🪀', 'factory.7': '🥁',
+  'bank.0': '🏦', 'bank.1': '🔐', 'bank.2': '🗄️', 'bank.3': '🏛️', 'bank.4': '🟨', 'bank.5': '🛋️', 'bank.6': '➰', 'bank.7': '🌳',
   'tower.0': '⚙️', 'tower.1': '🔔', 'tower.2': '🕰️', 'tower.3': '🛢️', 'tower.4': '🥂', 'tower.5': '🍱', 'tower.6': '🎈', 'tower.7': '📦',
   'ui.play': '▶', 'ui.rewind': '⏪', 'ui.wait': '⏳', 'ui.home': '🏠', 'ui.sound': '🔊', 'ui.mute': '🔇', 'ui.star': '⭐', 'ui.star_empty': '☆', 'ui.lock': '🔒', 'ui.next': '⏩', 'ui.hand': '👆',
 };

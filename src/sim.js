@@ -12,12 +12,15 @@ export const H = ROWS * TILE;
 export const HZ = 60;
 export const STEPS = 600;
 export const STEP_LEN = (6 * TILE) / HZ; // six tiles a second
-export const R = 15; // raccoon body radius
+export const R = 15; // body radius of a thief
+export const BELT = (3 * TILE) / HZ; // conveyor belts: three tiles a second
+export const tenth = (v) => Math.round(v * 10) / 10; // positions live on a 0.1 px grid, so a line can be stored and replayed anywhere
 
 export const WATCHERS = {
   dog: { range: 4.3 * TILE, half: 0.5, touch: 27 },
   goose: { range: 3.1 * TILE, half: 0.62, touch: 27 },
   owl: { range: 6.4 * TILE, half: 0.29, touch: 25 },
+  nut: { range: 4.6 * TILE, half: 0.42, touch: 27 },
 };
 
 const PICK_R = 33;
@@ -28,6 +31,10 @@ const PLATE_STEPS = 180;
 const CLOCK_R = 32;
 const CLOCK_STEPS = 180;
 const CLOCK_HEAR = 10 * TILE;
+const CAP_STEPS = 150;
+const LEVER_R = 32;
+const TUBE_R = 18;
+const REACH = 47; // how close a paw must get to the keys on a guard's belt
 const TURN_RATE = 0.16; // radians per step
 const TAU = Math.PI * 2;
 
@@ -45,13 +52,15 @@ export const centre = (c, r) => [(c + 0.5) * TILE, (r + 0.5) * TILE];
 
 // ------------------------------------------------------------------ level compiler
 
-const FREE = 0, WALL = 1, TALL = 2, LOW = 3;
+const FREE = 0, WALL = 1, TALL = 2, LOW = 3, VENT = 4;
+const BELTS = { '>': [BELT, 0], '<': [-BELT, 0], '^': [0, -BELT], v: [0, BELT] };
 
 export function compile(def) {
   const rows = def.map;
   if (rows.length !== ROWS) throw new Error(`${def.year}: ${rows.length} rows`);
   const grid = new Uint8Array(COLS * ROWS);
-  const props = [], loots = [], doors = [], plates = [], boxes = [], clocks = [], keys = [];
+  const props = [], loots = [], doors = [], plates = [], boxes = [], clocks = [], keys = [], caps = [], levers = [], vents = [], tubes = [];
+  const belt = Array(COLS * ROWS).fill(null);
   let start = null, exit = null;
   const seen = new Set();
   const at = (c, r) => (r < 0 || c < 0 || r >= ROWS || c >= COLS ? '#' : rows[r][c]);
@@ -86,6 +95,11 @@ export function compile(def) {
       else if (ch === 'P') plates.push({ x, y });
       else if (ch === 'B') boxes.push({ x, y });
       else if (ch === 'A') clocks.push({ x, y });
+      else if (ch === 'H') caps.push({ x, y });
+      else if (ch === 'L') levers.push({ x, y });
+      else if (ch === 'U') tubes.push({ x, y });
+      else if (ch === 'V') { grid[i] = VENT; vents.push({ c, r, x, y }); }
+      else if (BELTS[ch]) belt[i] = BELTS[ch];
       else if ((ch === 'D' || ch === 'Q') && !seen.has(`${c},${r}`)) doors.push({ type: ch === 'D' ? 'key' : 'plate', ...region(c, r, ch) });
     }
   }
@@ -98,9 +112,9 @@ export function compile(def) {
   });
 
   return {
-    def, grid, doorAt, props, loots, doors, plates, boxes, clocks, keys, start, exit: exit || start,
-    sameHole: !exit,
-    guards: (def.guards || []).map((g) => (g.type === 'owl' ? owlTrack(g) : patrolTrack(g))),
+    def, grid, doorAt, props, loots, doors, plates, boxes, clocks, keys, caps, levers, vents, tubes, belt, start, exit: exit || start,
+    sameHole: !exit, duo: !!def.duo,
+    guards: (def.guards || []).map((g) => ({ ...(g.type === 'owl' ? owlTrack(g) : g.type === 'nut' ? marchTrack(g) : patrolTrack(g)), key: !!g.key })),
     lasers: (def.lasers || []).map(laser),
   };
 }
@@ -135,6 +149,29 @@ function patrolTrack(g) {
   return { type: g.type || 'dog', track: track.slice(skip) };
 }
 
+// The nutcracker marches in time with the music: one tile on every beat, and a whole beat to turn a corner.
+function marchTrack(g) {
+  const pts = g.path.map(([c, r]) => centre(c, r));
+  const order = pts.map((_, i) => i);
+  if (!g.loop) for (let i = pts.length - 2; i > 0; i--) order.push(i);
+  const skip = Math.round((g.offset || 0) * HZ), track = [];
+  let [x, y] = pts[0], a = Math.atan2(pts[1][1] - y, pts[1][0] - x), k = 0;
+  while (track.length <= STEPS + skip) {
+    const to = pts[order[(k + 1) % order.length]], want = Math.atan2(to[1] - y, to[0] - x);
+    if (Math.abs(angDiff(a, want)) > 1e-6) {
+      const from = a, d = angDiff(a, want);
+      for (let i = 1; i <= 30; i++) { a = i < 12 ? from + (d * i) / 12 : want; track.push([x, y, a, 0]); }
+    }
+    for (let m = Math.round(Math.hypot(to[0] - x, to[1] - y) / TILE); m > 0; m--) {
+      const dx = Math.round(Math.cos(want)) * TILE, dy = Math.round(Math.sin(want)) * TILE;
+      for (let i = 1; i <= 30; i++) { const q = Math.min(1, i / 15); track.push([x + dx * q, y + dy * q, a, i <= 15 ? 1 : 0]); }
+      x += dx; y += dy;
+    }
+    k++;
+  }
+  return { type: 'nut', track: track.slice(skip) };
+}
+
 // Owls stay on their post and look from one direction to the next.
 function owlTrack(g) {
   const [x, y] = centre(...g.at);
@@ -162,10 +199,11 @@ export const laserSoon = (l, n) => !laserOn(l, n) && laserOn(l, n + 15);
 
 const doorOpen = (L, s, i) => (L.doors[i].type === 'key' ? s.key : s.plate > s.n);
 
-export function solidAt(L, s, c, r) {
+// `small` is Pip: the only one who fits through a vent
+export function solidAt(L, s, c, r, small) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
   const i = r * COLS + c;
-  if (L.grid[i] !== FREE) return true;
+  if (L.grid[i] !== FREE && !(small && L.grid[i] === VENT)) return true;
   const d = L.doorAt[i];
   return d >= 0 && !doorOpen(L, s, d);
 }
@@ -173,7 +211,7 @@ export function solidAt(L, s, c, r) {
 function opaqueAt(L, s, c, r) {
   if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
   const i = r * COLS + c;
-  if (L.grid[i] === WALL || L.grid[i] === TALL) return true;
+  if (L.grid[i] === WALL || L.grid[i] === TALL || L.grid[i] === VENT) return true;
   const d = L.doorAt[i];
   return d >= 0 && !doorOpen(L, s, d);
 }
@@ -197,6 +235,7 @@ export function raycast(L, s, x, y, a, max) {
 
 export function sees(L, s, type, gx, gy, ga, x, y) {
   const v = WATCHERS[type];
+  if (!v) return false;
   const dx = x - gx, dy = y - gy, d = Math.hypot(dx, dy);
   if (d < v.touch) return true;
   if (d > v.range) return false;
@@ -211,13 +250,13 @@ const segDist = (px, py, x1, y1, x2, y2) => {
   return Math.hypot(px - x1 - t * dx, py - y1 - t * dy);
 };
 
-function pushOut(L, s, x, y) {
+function pushOut(L, s, x, y, small) {
   for (let k = 0; k < 3; k++) {
     let moved = false;
     const c0 = Math.floor((x - R) / TILE), c1 = Math.floor((x + R) / TILE);
     const r0 = Math.floor((y - R) / TILE), r1 = Math.floor((y + R) / TILE);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-      if (!solidAt(L, s, c, r)) continue;
+      if (!solidAt(L, s, c, r, small)) continue;
       const nx = Math.max(c * TILE, Math.min(x, (c + 1) * TILE));
       const ny = Math.max(r * TILE, Math.min(y, (r + 1) * TILE));
       const dx = x - nx, dy = y - ny, d = Math.hypot(dx, dy);
@@ -230,31 +269,45 @@ function pushOut(L, s, x, y) {
   return [x, y];
 }
 
-// One step of running towards a point, sliding along walls at full speed.
+// Where the floor itself carries somebody who stands at (x, y).
+export const beltAt = (L, x, y) => L.belt[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] || null;
+
+// A step without running: standing still, or riding a belt.
+export function rest(L, s, at, small) {
+  const b = beltAt(L, at.x, at.y);
+  if (!b) return [at.x, at.y];
+  const [x, y] = pushOut(L, s, at.x + b[0], at.y + b[1], small);
+  return [tenth(x), tenth(y)];
+}
+
+// One step of running from `at` towards a point, sliding along walls at full speed.
 // Returns null when there is nowhere to go (so no time is spent pushing against a wall).
-export function stride(L, s, tx, ty) {
-  const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
-  if (d < 1e-6) return null;
+export function stride(L, s, at, tx, ty, small) {
+  const [ox, oy] = rest(L, s, at, small);
+  const dx = tx - ox, dy = ty - oy, d = Math.hypot(dx, dy);
+  if (d < 0.05) return ox === at.x && oy === at.y ? null : [ox, oy];
   const len = Math.min(STEP_LEN, d);
-  let [x, y] = pushOut(L, s, s.x + (dx / d) * len, s.y + (dy / d) * len);
-  let m = Math.hypot(x - s.x, y - s.y);
+  let [x, y] = pushOut(L, s, ox + (dx / d) * len, oy + (dy / d) * len, small);
+  let m = Math.hypot(x - ox, y - oy);
   if (m < len * 0.98) {
     if (m < len * 0.12) return null;
-    const ux = (x - s.x) / m, uy = (y - s.y) / m;
-    [x, y] = pushOut(L, s, s.x + ux * len, s.y + uy * len);
-    m = Math.hypot(x - s.x, y - s.y);
+    const ux = (x - ox) / m, uy = (y - oy) / m;
+    [x, y] = pushOut(L, s, ox + ux * len, oy + uy * len, small);
+    m = Math.hypot(x - ox, y - oy);
     if (m < len * 0.12) return null;
   }
   // squeezing past a corner must not be a way to run faster
-  if (m > STEP_LEN) { x = s.x + ((x - s.x) / m) * STEP_LEN; y = s.y + ((y - s.y) / m) * STEP_LEN; }
-  return [x, y];
+  if (m > STEP_LEN) { x = ox + ((x - ox) / m) * STEP_LEN; y = oy + ((y - oy) / m) * STEP_LEN; }
+  return [tenth(x), tenth(y)];
 }
 
 // ------------------------------------------------------------------ time
 
+// The raccoon is x, y. In a job for two, `p` is Pip: `home` until he climbs out, and `safe` once he is back down the hole.
 export function begin(L) {
   return {
-    n: 0, x: L.start.x, y: L.start.y, loot: 0, key: false, plate: 0, clock: -1, hidden: false,
+    n: 0, x: L.start.x, y: L.start.y, loot: 0, key: false, plate: 0, clock: -1, cap: 0, lever: false, tube: false, hidden: false, out: false,
+    p: L.duo ? { x: L.start.x, y: L.start.y, home: true, away: false, safe: false, tube: false, hidden: false } : null,
     status: 'run', by: null, ev: [],
     g: L.guards.map((g) => ({ p: 0, x: g.track[0][0], y: g.track[0][1], a: g.track[0][2], walk: 0, hears: false })),
   };
@@ -262,8 +315,33 @@ export function begin(L) {
 
 const near = (s, o, r) => (s.x - o.x) ** 2 + (s.y - o.y) ** 2 < r * r;
 
-export function step(L, prev, x, y) {
-  const s = { ...prev, n: prev.n + 1, x, y, ev: [], g: prev.g };
+// Moves one thief to where the line says, through a tube if he stepped into one. A line that no longer
+// fits the world (a door closed in front of him) simply stops there.
+function walk(L, s, o, x, y, small) {
+  if (Math.hypot(x - o.x, y - o.y) > STEP_LEN + BELT + 0.5 || solidAt(L, s, Math.floor(x / TILE), Math.floor(y / TILE), small)) return;
+  o.x = x; o.y = y;
+  if (!L.tubes.length) return;
+  if (o.tube) { o.tube = L.tubes.some((u) => near(o, u, TUBE_R + 14)); return; }
+  const k = L.tubes.findIndex((u) => near(o, u, TUBE_R));
+  if (k < 0) return;
+  const to = L.tubes[k ^ 1];
+  o.x = to.x; o.y = to.y; o.tube = true;
+  s.ev.push('tube');
+}
+
+export function step(L, prev, x, y, px, py) {
+  const gone = prev.status === 'gone';
+  const s = { ...prev, n: prev.n + 1, ev: [], g: prev.g };
+  if (gone) { s.x = x; s.y = y; } else if (!s.out) walk(L, s, s, x, y, false);
+  let p = null;
+  if (prev.p) {
+    p = s.p = { ...prev.p };
+    if (px !== undefined && !p.safe) {
+      if (p.home && Math.hypot(px - p.x, py - p.y) > 0.05) { p.home = false; s.ev.push('pop'); }
+      if (!p.home) walk(L, s, p, px, py, true);
+    }
+  }
+  const crew = p && !p.home && !p.safe ? (s.out ? [p] : [s, p]) : s.out ? [] : [s];
 
   // the world moves
   const ringing = s.clock >= 0 && s.n - s.clock < CLOCK_STEPS;
@@ -285,69 +363,111 @@ export function step(L, prev, x, y) {
     return { p: g.p + 1, x: t[0], y: t[1], a: t[2], walk: t[3], hears: false };
   });
 
-  // the raccoon touches things
-  for (const l of L.loots) if (!(s.loot & l.bit) && near(s, l, PICK_R)) { s.loot |= l.bit; s.ev.push(l.kind); }
-  for (const k of L.keys) if (!s.key && near(s, k, PICK_R)) { s.key = true; s.ev.push('key'); }
-  for (const p of L.plates) if (near(s, p, PLATE_R)) { if (s.plate <= s.n) s.ev.push('plate'); s.plate = s.n + PLATE_STEPS; }
+  // the thieves touch things
+  for (const o of crew) {
+    for (const l of L.loots) if (!(s.loot & l.bit) && (o === s || l.bit !== 4) && near(o, l, PICK_R)) { s.loot |= l.bit; s.ev.push(l.kind); }
+    if (!s.key) {
+      for (const k of L.keys) if (!s.key && near(o, k, PICK_R)) { s.key = true; s.ev.push('key'); }
+      L.guards.forEach((g, i) => { if (g.key && !s.key && near(o, s.g[i], REACH)) { s.key = true; s.ev.push('pick'); } });
+    }
+    for (const q of L.plates) if (near(o, q, PLATE_R)) { if (s.plate <= s.n) s.ev.push('plate'); s.plate = s.n + PLATE_STEPS; }
+    if (s.clock < 0) for (const c of L.clocks) if (near(o, c, CLOCK_R)) { s.clock = s.n; s.ev.push('clock'); }
+    if (!s.lever) for (const l of L.levers) if (near(o, l, LEVER_R)) { s.lever = true; s.ev.push('lever'); }
+    if (o === s && !s.cap) for (const c of L.caps) if (near(s, c, PICK_R)) { s.cap = s.n + CAP_STEPS; s.ev.push('cap'); }
+    const was = o === s ? prev.hidden : prev.p.hidden;
+    o.hidden = L.boxes.some((b) => near(o, b, BOX_R));
+    if (o.hidden !== was) s.ev.push(o.hidden ? 'hide' : 'unhide');
+  }
   if (prev.plate === s.n && s.plate === s.n) s.ev.push('shut');
-  if (s.clock < 0) for (const c of L.clocks) if (near(s, c, CLOCK_R)) { s.clock = s.n; s.ev.push('clock'); }
-  s.hidden = L.boxes.some((b) => near(s, b, BOX_R));
-  if (s.hidden !== prev.hidden) s.ev.push(s.hidden ? 'hide' : 'unhide');
+  if (s.cap && s.cap === s.n) s.ev.push('uncap');
 
-  // a plate door never closes on the raccoon
-  if (s.plate <= s.n && L.doors.length) {
-    const i = L.doorAt[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)];
+  // a plate door never closes on a thief
+  if (s.plate <= s.n && L.doors.length) for (const o of crew) {
+    const i = L.doorAt[Math.floor(o.y / TILE) * COLS + Math.floor(o.x / TILE)];
     if (i >= 0 && L.doors[i].type === 'plate') s.plate = s.n + 1;
   }
 
   // the world notices
-  if (!s.hidden) {
-    for (let i = 0; i < s.g.length; i++) {
-      const g = s.g[i];
-      if (sees(L, s, L.guards[i].type, g.x, g.y, g.a, x, y)) { s.status = 'caught'; s.by = { guard: i }; break; }
+  if (!gone) for (const o of crew) {
+    if (s.status !== 'run') break;
+    const pip = o !== s;
+    if (!o.hidden) {
+      for (let i = 0; i < s.g.length; i++) {
+        const g = s.g[i], type = L.guards[i].type;
+        if (!pip && type === 'dog' && s.n < s.cap) continue; // just another officer
+        if (sees(L, s, type, g.x, g.y, g.a, o.x, o.y)) { s.status = 'caught'; s.by = { guard: i, pip }; break; }
+      }
+    }
+    if (s.status === 'run' && !s.lever) {
+      L.lasers.forEach((l, i) => {
+        if (s.status === 'run' && laserOn(l, s.n) && segDist(o.x, o.y, l.x1, l.y1, l.x2, l.y2) < R - 2) { s.status = 'caught'; s.by = { laser: i, pip }; }
+      });
     }
   }
+
+  // back down the hole
   if (s.status === 'run') {
-    L.lasers.forEach((l, i) => {
-      if (laserOn(l, s.n) && segDist(x, y, l.x1, l.y1, l.x2, l.y2) < R - 2) { s.status = 'caught'; s.by = { laser: i }; }
-    });
+    if (p && !p.home && !p.safe) {
+      if (!near(p, L.exit, 60)) p.away = true;
+      else if (p.away && near(p, L.exit, EXIT_R)) { p.safe = true; s.ev.push('exit'); }
+    }
+    if (!s.out && s.loot & 4 && near(s, L.exit, EXIT_R)) { s.out = true; s.ev.push('exit'); }
+    if (s.out && (!p || p.home || p.safe)) s.status = 'escaped';
+    else if (s.n >= STEPS) { s.status = 'late'; s.ev.push('late'); }
   }
-  if (s.status === 'run' && s.loot & 4 && near(s, L.exit, EXIT_R)) { s.status = 'escaped'; s.ev.push('exit'); }
-  if (s.status === 'run' && s.n >= STEPS) { s.status = 'late'; s.ev.push('late'); }
   return s;
 }
 
-// Let the world run on without the raccoon (the replay always lasts the full ten seconds).
+// Let the world run on without the thieves (the replay always lasts the full ten seconds).
 export function idle(L, prev) {
-  const s = step(L, { ...prev, x: -999, y: -999, status: 'gone' }, -999, -999);
+  const s = step(L, { ...prev, x: -999, y: -999, p: null, out: false, status: 'gone' }, -999, -999);
   s.status = 'gone';
   s.ev = [];
   return s;
 }
 
-export function simulate(L, path) {
+// Plays recorded lines: `path` for the raccoon and `pip` for Pip, one point per step.
+export function simulate(L, path, pip) {
   let s = begin(L);
   const out = [s];
-  for (const [x, y] of path) {
-    s = step(L, s, x, y);
+  for (let i = 0; i < Math.max(path.length, pip ? pip.length : 0); i++) {
+    const a = path[i] || rest(L, s, s), b = pip && (pip[i] || rest(L, s, s.p, true));
+    s = b ? step(L, s, a[0], a[1], b[0], b[1]) : step(L, s, a[0], a[1]);
     out.push(s);
     if (s.status !== 'run') break;
   }
   return out;
 }
 
+// How close it was: 1 = a whisker, 0 = nobody could have noticed.
+export function danger(L, s) {
+  if (s.status !== 'run' || s.out || s.hidden) return 0;
+  let worst = 0;
+  s.g.forEach((g, i) => {
+    const type = L.guards[i].type, v = WATCHERS[type];
+    if (type === 'dog' && s.n < s.cap) return;
+    const dx = s.x - g.x, dy = s.y - g.y, d = Math.hypot(dx, dy);
+    if (d < v.touch * 1.75) worst = Math.max(worst, 1);
+    if (d > v.range + 20) return;
+    const a = Math.atan2(dy, dx), off = (Math.abs(angDiff(g.a, a)) - v.half) * d;
+    if (off < 22 && raycast(L, s, g.x, g.y, a, d) >= d - 1) worst = Math.max(worst, 1 - Math.max(0, off) / 44);
+  });
+  if (!s.lever) for (const l of L.lasers) if ((laserOn(l, s.n + 9) || laserOn(l, Math.max(0, s.n - 9))) && segDist(s.x, s.y, l.x1, l.y1, l.x2, l.y2) < R) worst = 1;
+  return worst;
+}
+
 // ------------------------------------------------------------------ tile routes (help around corners)
 
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-export function canHop(L, s, c, r, dc, dr) {
-  if (solidAt(L, s, c + dc, r + dr)) return false;
-  return !(dc && dr) || (!solidAt(L, s, c + dc, r) && !solidAt(L, s, c, r + dr));
+export function canHop(L, s, c, r, dc, dr, small) {
+  if (solidAt(L, s, c + dc, r + dr, small)) return false;
+  return !(dc && dr) || (!solidAt(L, s, c + dc, r, small) && !solidAt(L, s, c, r + dr, small));
 }
 
-export function route(L, s, x, y, tx, ty, maxTiles) {
+export function route(L, s, x, y, tx, ty, maxTiles, small) {
   const c0 = Math.floor(x / TILE), r0 = Math.floor(y / TILE), c1 = Math.floor(tx / TILE), r1 = Math.floor(ty / TILE);
-  if (solidAt(L, s, c1, r1)) return null;
+  if (solidAt(L, s, c1, r1, small)) return null;
   const from = new Map([[r0 * COLS + c0, null]]);
   const cost = new Map([[r0 * COLS + c0, 0]]);
   const open = [[0, c0, r0]];
@@ -362,7 +482,7 @@ export function route(L, s, x, y, tx, ty, maxTiles) {
     }
     if (g > cost.get(r * COLS + c)) continue;
     for (const [dc, dr] of N8) {
-      if (!canHop(L, s, c, r, dc, dr)) continue;
+      if (!canHop(L, s, c, r, dc, dr, small)) continue;
       const k = (r + dr) * COLS + c + dc, ng = g + (dc && dr ? 1.414 : 1);
       if (ng > maxTiles || ng >= (cost.get(k) ?? Infinity)) continue;
       cost.set(k, ng); from.set(k, r * COLS + c);

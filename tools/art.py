@@ -9,6 +9,7 @@ not chopped into equal cells: every connected shape is found first and handed to
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -28,8 +29,8 @@ def props(world): return dict(grid=(4, 2), cells=[f'{world}.{i}' for i in range(
 
 # px: longest side of one finished sprite. body=True keeps one common scale for all poses of a character.
 PLAN = {
-    'raccoon': dict(grid=(4, 2), cells=['raccoon.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True),
-    'bulldog': dict(grid=(4, 2), cells=['bulldog.' + c for c in GUARD], px=280, body=True),
+    'raccoon': dict(grid=(4, 2), cells=['raccoon.' + c for c in GUARD[:6] + ['panic', 'cheer']], px=260, body=True, hip=0.82, rim=6),
+    'bulldog': dict(grid=(4, 2), cells=['bulldog.' + c for c in GUARD], px=280, body=True, hip=0.8),
     'treasures': dict(grid=(4, 3), cells=[f'loot.{y}' for y in range(2015, 2027)], px=380),
     'devices': dict(grid=(4, 3), cells=['dev.' + c for c in 'coin gift key manhole door_shut door_open laser plate clock box lever lantern'.split()], px=220),
     'props-bakery': props('bakery'),
@@ -40,7 +41,7 @@ PLAN = {
     'owl': dict(grid=(2, 2), cells=['owl.front', 'owl.right', 'owl.back', 'owl.alert'], px=260, body=True),
     'props-museum': props('museum'),
     'floor-museum': dict(floor='floor.museum'),
-    'goose': dict(grid=(4, 2), cells=['goose.' + c for c in GUARD], px=280, body=True),
+    'goose': dict(grid=(4, 2), cells=['goose.' + c for c in GUARD], px=280, body=True, hip=0.82),
     'props-tower': props('tower'),
     'floor-tower': dict(floor='floor.tower'),
     'newspaper': dict(one='newspaper', px=1000),
@@ -115,9 +116,41 @@ def split(sheet, cols, rows):
     return out, warn
 
 
+def passing(img, hip):
+    """Second step of a walk made from the first: below the hip the two legs swing together under the body."""
+    a = np.asarray(img).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255
+    h, w = a.shape[:2]
+    y0, xs = int(h * hip), np.arange(w)
+    foot = a[int(h * (hip + 1) / 2):, :, 3].sum(0)
+    mid = int((foot * xs).sum() / foot.sum())
+    left, right = ((foot * xs)[side].sum() / foot[side].sum() for side in (slice(0, mid), slice(mid, w)))
+    out = a.copy()
+    for y in range(y0, h):
+        t = (y - y0) / (h - y0)
+        d = (right - left) * 0.34 * min(1, t * 1.5) ** 1.4
+        back, front = a[y].copy(), a[y].copy()
+        back[mid:], front[:mid] = 0, 0
+        move = lambda row, by: np.stack([np.interp(xs - by, xs, row[:, c], left=0, right=0) for c in range(4)], 1)
+        back, front = move(back, d), move(front, -d)
+        out[y] = front + back * (1 - front[:, 3:] / 255)
+    out[..., :3] /= np.maximum(out[..., 3:], 1) / 255
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def rimmed(img, r):
+    """A cream sticker edge, so that a grey raccoon is easy to spot in a dark room."""
+    big = Image.new('RGBA', (img.width + 2 * r, img.height + 2 * r))
+    big.paste(img, (r, r))
+    a = np.asarray(big)[..., 3].astype(np.float32) / 255
+    edge = np.clip(r + 0.5 - ndimage.distance_transform_edt(a < 0.5), 0, 1)
+    under = Image.fromarray(np.dstack([np.full(a.shape, c, np.uint8) for c in (255, 240, 205)] + [(edge * 255).astype(np.uint8)]), 'RGBA')
+    return Image.alpha_composite(under, big)
+
+
 def store(img, name, manifest, **extra):
     file = name.replace('.', '-') + '.webp'
-    img.save(OUT / file, quality=88, method=6)
+    img.save(OUT / file, quality=88, method=4)  # method 6 is 100 times slower with alpha and saves 2 %
     al = np.asarray(img)[..., 3].astype(float) if img.mode == 'RGBA' else None
     rec = dict(file=file, w=img.width, h=img.height, **extra)
     if al is not None:
@@ -133,7 +166,8 @@ def seam(img):
     return edge / (inside + 1)
 
 
-def install(name, manifest):
+def install(name):
+    manifest = {}
     src, p = find(name), PLAN[name]
     img = Image.open(src)
     notes = []
@@ -142,7 +176,7 @@ def install(name, manifest):
         img.thumbnail((p['px'], p['px']), Image.LANCZOS)
         store(img, p['full'], manifest)
     elif 'floor' in p:
-        img = img.convert('RGB').resize((512, 512), Image.LANCZOS)
+        img = img.convert('RGB').resize((768, 768), Image.LANCZOS)
         q = seam(img)
         if q > 3:
             notes.append(f'the edges do not repeat cleanly (seam {q:.1f})')
@@ -157,6 +191,8 @@ def install(name, manifest):
         cells, warn = split(sheet, *p['grid'])
         notes += warn
         got = [c for c in cells if c]
+        if p.get('hip') and cells[0]:
+            cells[1] = passing(cells[0], p['hip'])  # the generator drew the same step twice
         scale = min(1, p['px'] / max(max(c.size) for c in got)) if p.get('body') and got else None
         body = float(np.median([c.height for c in cells[:6] if c])) * scale if scale else None
         for cell, label in zip(cells, p['cells']):
@@ -164,8 +200,10 @@ def install(name, manifest):
                 continue
             k = scale or min(1, p['px'] / max(cell.size))
             cell = cell.resize((max(1, round(cell.width * k)), max(1, round(cell.height * k))), Image.LANCZOS)
+            if p.get('rim'):
+                cell = rimmed(cell, p['rim'])
             store(cell, label, manifest, **({'u': round(body, 1)} if body else {}))
-    print(f"{'!!' if notes else 'ok'} {name:<14} {'; '.join(notes)}")
+    return f"{'!!' if notes else 'ok'} {name:<14} {'; '.join(notes)}", manifest
 
 
 def contact(manifest):
@@ -193,9 +231,10 @@ if __name__ == '__main__':
         OUT.mkdir(parents=True, exist_ok=True)
         mf = OUT / 'manifest.json'
         manifest = json.loads(mf.read_text()) if mf.exists() else {}
-        for n in only or PLAN:
-            if find(n):
-                install(n, manifest)
+        with ProcessPoolExecutor(4) as pool:
+            for line, part in pool.map(install, [n for n in only or PLAN if find(n)]):
+                print(line, flush=True)
+                manifest.update(part)
         mf.write_text(json.dumps(manifest, indent=1), encoding='utf-8')
         contact(manifest)
         print(len(manifest), 'sprites')

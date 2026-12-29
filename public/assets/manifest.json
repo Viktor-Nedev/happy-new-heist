@@ -1,1 +1,601 @@
-{}
+{
+ "raccoon.run_r0": {
+  "file": "raccoon-run_r0.webp",
+  "w": 215,
+  "h": 255,
+  "u": 250.9,
+  "ax": 0.567
+ },
+ "raccoon.run_r1": {
+  "file": "raccoon-run_r1.webp",
+  "w": 215,
+  "h": 255,
+  "u": 250.9,
+  "ax": 0.567
+ },
+ "raccoon.run_d0": {
+  "file": "raccoon-run_d0.webp",
+  "w": 194,
+  "h": 265,
+  "u": 250.9,
+  "ax": 0.515
+ },
+ "raccoon.run_d1": {
+  "file": "raccoon-run_d1.webp",
+  "w": 194,
+  "h": 265,
+  "u": 250.9,
+  "ax": 0.48
+ },
+ "raccoon.run_u0": {
+  "file": "raccoon-run_u0.webp",
+  "w": 200,
+  "h": 263,
+  "u": 250.9,
+  "ax": 0.557
+ },
+ "raccoon.run_u1": {
+  "file": "raccoon-run_u1.webp",
+  "w": 201,
+  "h": 263,
+  "u": 250.9,
+  "ax": 0.437
+ },
+ "raccoon.panic": {
+  "file": "raccoon-panic.webp",
+  "w": 213,
+  "h": 262,
+  "u": 250.9,
+  "ax": 0.476
+ },
+ "raccoon.cheer": {
+  "file": "raccoon-cheer.webp",
+  "w": 180,
+  "h": 272,
+  "u": 250.9,
+  "ax": 0.551
+ },
+ "bulldog.run_r0": {
+  "file": "bulldog-run_r0.webp",
+  "w": 157,
+  "h": 257,
+  "u": 262.6,
+  "ax": 0.518
+ },
+ "bulldog.run_r1": {
+  "file": "bulldog-run_r1.webp",
+  "w": 157,
+  "h": 257,
+  "u": 262.6,
+  "ax": 0.519
+ },
+ "bulldog.run_d0": {
+  "file": "bulldog-run_d0.webp",
+  "w": 179,
+  "h": 263,
+  "u": 262.6,
+  "ax": 0.462
+ },
+ "bulldog.run_d1": {
+  "file": "bulldog-run_d1.webp",
+  "w": 177,
+  "h": 263,
+  "u": 262.6,
+  "ax": 0.53
+ },
+ "bulldog.run_u0": {
+  "file": "bulldog-run_u0.webp",
+  "w": 203,
+  "h": 263,
+  "u": 262.6,
+  "ax": 0.463
+ },
+ "bulldog.run_u1": {
+  "file": "bulldog-run_u1.webp",
+  "w": 179,
+  "h": 263,
+  "u": 262.6,
+  "ax": 0.454
+ },
+ "bulldog.alert": {
+  "file": "bulldog-alert.webp",
+  "w": 239,
+  "h": 261,
+  "u": 262.6,
+  "ax": 0.462
+ },
+ "bulldog.party": {
+  "file": "bulldog-party.webp",
+  "w": 215,
+  "h": 280,
+  "u": 262.6,
+  "ax": 0.518
+ },
+ "loot.2015": {
+  "file": "loot-2015.webp",
+  "w": 356,
+  "h": 302,
+  "ax": 0.5
+ },
+ "loot.2016": {
+  "file": "loot-2016.webp",
+  "w": 354,
+  "h": 380,
+  "ax": 0.498
+ },
+ "loot.2017": {
+  "file": "loot-2017.webp",
+  "w": 370,
+  "h": 334,
+  "ax": 0.499
+ },
+ "loot.2018": {
+  "file": "loot-2018.webp",
+  "w": 380,
+  "h": 368,
+  "ax": 0.509
+ },
+ "loot.2019": {
+  "file": "loot-2019.webp",
+  "w": 308,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.2020": {
+  "file": "loot-2020.webp",
+  "w": 367,
+  "h": 377,
+  "ax": 0.499
+ },
+ "loot.2021": {
+  "file": "loot-2021.webp",
+  "w": 380,
+  "h": 335,
+  "ax": 0.498
+ },
+ "loot.2022": {
+  "file": "loot-2022.webp",
+  "w": 289,
+  "h": 380,
+  "ax": 0.424
+ },
+ "loot.2023": {
+  "file": "loot-2023.webp",
+  "w": 126,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.2024": {
+  "file": "loot-2024.webp",
+  "w": 352,
+  "h": 361,
+  "ax": 0.471
+ },
+ "loot.2025": {
+  "file": "loot-2025.webp",
+  "w": 363,
+  "h": 321,
+  "ax": 0.48
+ },
+ "loot.2026": {
+  "file": "loot-2026.webp",
+  "w": 314,
+  "h": 378,
+  "ax": 0.498
+ },
+ "dev.coin": {
+  "file": "dev-coin.webp",
+  "w": 220,
+  "h": 187,
+  "ax": 0.488
+ },
+ "dev.gift": {
+  "file": "dev-gift.webp",
+  "w": 198,
+  "h": 220,
+  "ax": 0.497
+ },
+ "dev.key": {
+  "file": "dev-key.webp",
+  "w": 209,
+  "h": 220,
+  "ax": 0.528
+ },
+ "dev.manhole": {
+  "file": "dev-manhole.webp",
+  "w": 220,
+  "h": 168,
+  "ax": 0.507
+ },
+ "dev.door_shut": {
+  "file": "dev-door_shut.webp",
+  "w": 204,
+  "h": 220,
+  "ax": 0.497
+ },
+ "dev.door_open": {
+  "file": "dev-door_open.webp",
+  "w": 220,
+  "h": 206,
+  "ax": 0.498
+ },
+ "dev.laser": {
+  "file": "dev-laser.webp",
+  "w": 107,
+  "h": 220,
+  "ax": 0.493
+ },
+ "dev.plate": {
+  "file": "dev-plate.webp",
+  "w": 220,
+  "h": 158,
+  "ax": 0.498
+ },
+ "dev.clock": {
+  "file": "dev-clock.webp",
+  "w": 193,
+  "h": 220,
+  "ax": 0.515
+ },
+ "dev.box": {
+  "file": "dev-box.webp",
+  "w": 220,
+  "h": 182,
+  "ax": 0.496
+ },
+ "dev.lever": {
+  "file": "dev-lever.webp",
+  "w": 150,
+  "h": 220,
+  "ax": 0.528
+ },
+ "dev.lantern": {
+  "file": "dev-lantern.webp",
+  "w": 140,
+  "h": 220,
+  "ax": 0.496
+ },
+ "bakery.0": {
+  "file": "bakery-0.webp",
+  "w": 281,
+  "h": 300,
+  "ax": 0.48
+ },
+ "bakery.1": {
+  "file": "bakery-1.webp",
+  "w": 211,
+  "h": 300,
+  "ax": 0.488
+ },
+ "bakery.2": {
+  "file": "bakery-2.webp",
+  "w": 300,
+  "h": 278,
+  "ax": 0.489
+ },
+ "bakery.3": {
+  "file": "bakery-3.webp",
+  "w": 227,
+  "h": 300,
+  "ax": 0.507
+ },
+ "bakery.4": {
+  "file": "bakery-4.webp",
+  "w": 300,
+  "h": 281,
+  "ax": 0.497
+ },
+ "bakery.5": {
+  "file": "bakery-5.webp",
+  "w": 300,
+  "h": 284,
+  "ax": 0.498
+ },
+ "bakery.6": {
+  "file": "bakery-6.webp",
+  "w": 214,
+  "h": 300,
+  "ax": 0.462
+ },
+ "bakery.7": {
+  "file": "bakery-7.webp",
+  "w": 184,
+  "h": 300,
+  "ax": 0.498
+ },
+ "floor.bakery": {
+  "file": "floor-bakery.webp",
+  "w": 768,
+  "h": 768
+ },
+ "logo": {
+  "file": "logo.webp",
+  "w": 1100,
+  "h": 831,
+  "ax": 0.443
+ },
+ "title-bg": {
+  "file": "title-bg.webp",
+  "w": 956,
+  "h": 1700
+ },
+ "hero": {
+  "file": "hero.webp",
+  "w": 675,
+  "h": 950,
+  "ax": 0.502
+ },
+ "owl.front": {
+  "file": "owl-front.webp",
+  "w": 133,
+  "h": 247,
+  "u": 247.0,
+  "ax": 0.497
+ },
+ "owl.right": {
+  "file": "owl-right.webp",
+  "w": 132,
+  "h": 246,
+  "u": 247.0,
+  "ax": 0.502
+ },
+ "owl.back": {
+  "file": "owl-back.webp",
+  "w": 124,
+  "h": 247,
+  "u": 247.0,
+  "ax": 0.495
+ },
+ "owl.alert": {
+  "file": "owl-alert.webp",
+  "w": 260,
+  "h": 249,
+  "u": 247.0,
+  "ax": 0.499
+ },
+ "museum.0": {
+  "file": "museum-0.webp",
+  "w": 300,
+  "h": 266,
+  "ax": 0.458
+ },
+ "museum.1": {
+  "file": "museum-1.webp",
+  "w": 179,
+  "h": 300,
+  "ax": 0.496
+ },
+ "museum.2": {
+  "file": "museum-2.webp",
+  "w": 130,
+  "h": 300,
+  "ax": 0.528
+ },
+ "museum.3": {
+  "file": "museum-3.webp",
+  "w": 129,
+  "h": 300,
+  "ax": 0.497
+ },
+ "museum.4": {
+  "file": "museum-4.webp",
+  "w": 142,
+  "h": 300,
+  "ax": 0.467
+ },
+ "museum.5": {
+  "file": "museum-5.webp",
+  "w": 300,
+  "h": 255,
+  "ax": 0.51
+ },
+ "museum.6": {
+  "file": "museum-6.webp",
+  "w": 276,
+  "h": 300,
+  "ax": 0.505
+ },
+ "museum.7": {
+  "file": "museum-7.webp",
+  "w": 247,
+  "h": 300,
+  "ax": 0.507
+ },
+ "floor.museum": {
+  "file": "floor-museum.webp",
+  "w": 768,
+  "h": 768
+ },
+ "goose.run_r0": {
+  "file": "goose-run_r0.webp",
+  "w": 230,
+  "h": 222,
+  "u": 234.1,
+  "ax": 0.442
+ },
+ "goose.run_r1": {
+  "file": "goose-run_r1.webp",
+  "w": 230,
+  "h": 222,
+  "u": 234.1,
+  "ax": 0.443
+ },
+ "goose.run_d0": {
+  "file": "goose-run_d0.webp",
+  "w": 189,
+  "h": 236,
+  "u": 234.1,
+  "ax": 0.502
+ },
+ "goose.run_d1": {
+  "file": "goose-run_d1.webp",
+  "w": 188,
+  "h": 235,
+  "u": 234.1,
+  "ax": 0.491
+ },
+ "goose.run_u0": {
+  "file": "goose-run_u0.webp",
+  "w": 166,
+  "h": 234,
+  "u": 234.1,
+  "ax": 0.498
+ },
+ "goose.run_u1": {
+  "file": "goose-run_u1.webp",
+  "w": 166,
+  "h": 234,
+  "u": 234.1,
+  "ax": 0.495
+ },
+ "goose.alert": {
+  "file": "goose-alert.webp",
+  "w": 263,
+  "h": 245,
+  "u": 234.1,
+  "ax": 0.496
+ },
+ "goose.party": {
+  "file": "goose-party.webp",
+  "w": 193,
+  "h": 280,
+  "u": 234.1,
+  "ax": 0.514
+ },
+ "tower.0": {
+  "file": "tower-0.webp",
+  "w": 224,
+  "h": 300,
+  "ax": 0.489
+ },
+ "tower.1": {
+  "file": "tower-1.webp",
+  "w": 258,
+  "h": 300,
+  "ax": 0.492
+ },
+ "tower.2": {
+  "file": "tower-2.webp",
+  "w": 125,
+  "h": 300,
+  "ax": 0.495
+ },
+ "tower.3": {
+  "file": "tower-3.webp",
+  "w": 193,
+  "h": 300,
+  "ax": 0.509
+ },
+ "tower.4": {
+  "file": "tower-4.webp",
+  "w": 213,
+  "h": 300,
+  "ax": 0.498
+ },
+ "tower.5": {
+  "file": "tower-5.webp",
+  "w": 300,
+  "h": 282,
+  "ax": 0.491
+ },
+ "tower.6": {
+  "file": "tower-6.webp",
+  "w": 187,
+  "h": 300,
+  "ax": 0.512
+ },
+ "tower.7": {
+  "file": "tower-7.webp",
+  "w": 300,
+  "h": 294,
+  "ax": 0.496
+ },
+ "floor.tower": {
+  "file": "floor-tower.webp",
+  "w": 768,
+  "h": 768
+ },
+ "newspaper": {
+  "file": "newspaper.webp",
+  "w": 713,
+  "h": 1000,
+  "ax": 0.497
+ },
+ "ui.play": {
+  "file": "ui-play.webp",
+  "w": 145,
+  "h": 170,
+  "ax": 0.391
+ },
+ "ui.rewind": {
+  "file": "ui-rewind.webp",
+  "w": 168,
+  "h": 170,
+  "ax": 0.498
+ },
+ "ui.wait": {
+  "file": "ui-wait.webp",
+  "w": 104,
+  "h": 170,
+  "ax": 0.495
+ },
+ "ui.home": {
+  "file": "ui-home.webp",
+  "w": 170,
+  "h": 160,
+  "ax": 0.508
+ },
+ "ui.sound": {
+  "file": "ui-sound.webp",
+  "w": 170,
+  "h": 141,
+  "ax": 0.491
+ },
+ "ui.mute": {
+  "file": "ui-mute.webp",
+  "w": 168,
+  "h": 170,
+  "ax": 0.457
+ },
+ "ui.star": {
+  "file": "ui-star.webp",
+  "w": 170,
+  "h": 167,
+  "ax": 0.498
+ },
+ "ui.star_empty": {
+  "file": "ui-star_empty.webp",
+  "w": 170,
+  "h": 166,
+  "ax": 0.498
+ },
+ "ui.lock": {
+  "file": "ui-lock.webp",
+  "w": 129,
+  "h": 170,
+  "ax": 0.496
+ },
+ "ui.next": {
+  "file": "ui-next.webp",
+  "w": 170,
+  "h": 142,
+  "ax": 0.444
+ },
+ "ui.watch": {
+  "file": "ui-watch.webp",
+  "w": 134,
+  "h": 170,
+  "ax": 0.498
+ },
+ "ui.hand": {
+  "file": "ui-hand.webp",
+  "w": 133,
+  "h": 170,
+  "ax": 0.546
+ },
+ "ending": {
+  "file": "ending.webp",
+  "w": 956,
+  "h": 1700
+ }
+}

@@ -38,7 +38,7 @@ export class Clip {
 
 // Must run inside a tap: browsers only open the share sheet or a download for a real touch.
 export async function keep(blob, name) {
-  const file = new File([blob], `${name}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type });
+  const file = new File([blob], `${name}.${blob.type.includes('png') ? 'png' : blob.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Happy New Heist' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }

@@ -6,13 +6,17 @@ const KEY = 'happy-new-heist' + (import.meta.env.DEV && location.search.includes
 const data = {
   loot: {}, best: {}, live: {}, fast: {}, fails: {}, daily: {}, bonus: 0, spent: 0, hats: [0], hat: 0,
   muted: false, finished: false, returned: false, seen: {}, player: '', secret: '',
+  tour: null, tourBest: 0, tours: 0, sou: {}, feats: {}, rank: 0, oops: 0, built: 0, mine: [],
 };
 try { Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* play without saving */ }
 
 export const save = data;
 export function store() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* same */ } }
 
-export const FIRST = 12; // the years 2015 to 2026; everything after them happens because of 2026
+// the years 2015 to 2026, then the December that would not end, then the rest of the world
+export const CHAPTERS = [{ from: 0, to: 12, gate: null }, { from: 12, to: 25, gate: '2026' }, { from: 25, to: LEVELS.length, gate: 'jan1' }];
+export const chapterOf = (i) => CHAPTERS.findIndex((c) => i < c.to);
+export const chapterOpen = (c) => !CHAPTERS[c].gate || !!save.loot[CHAPTERS[c].gate];
 export const STARS = LEVELS.length * 3;
 const won = (l) => !!save.loot[l.id];
 
@@ -20,11 +24,18 @@ export const stars = (mask) => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1
 // two missions are always open, so that one hard night never ends the game; the story still has its order
 export function unlocked(i) {
   if (won(LEVELS[i])) return true;
-  if (i >= FIRST && !won(LEVELS[FIRST - 1])) return false;
-  const from = i >= FIRST ? FIRST : 0, open = LEVELS.slice(from, i).filter((l) => !won(l)).length;
-  return LEVELS[i].deliver ? open === 0 : open < 2;
+  const c = chapterOf(i), { from, to } = CHAPTERS[c];
+  if (!chapterOpen(c)) return false;
+  const open = LEVELS.slice(from, i).filter((l) => !won(l)).length;
+  return c && i === to - 1 ? open === 0 : open < 2; // the last job of a chapter waits for all the others
 }
 export const nextLevel = () => { const i = LEVELS.findIndex((l, k) => !won(l) && unlocked(k)); return i < 0 ? LEVELS.length - 1 : i; };
+// one new thing at a time: how many missions open each corner of the game
+const OPEN = { daily: 1, hats: 1, lair: 2, tour: 3, build: 5 };
+export const wins = () => LEVELS.filter(won).length;
+export const isOpen = (what) => wins() >= OPEN[what];
+export const isNew = (what) => isOpen(what) && !save.seen[what];
+export function see(what) { if (!save.seen[what]) { save.seen[what] = true; store(); } }
 export const cashFor = (l, mask) => (mask & 4 ? l.cash : 0) + (mask & 1 ? Math.round(l.cash * 0.1) : 0) + (mask & 2 ? Math.round(l.cash * 0.25) : 0);
 export const total = () => LEVELS.reduce((a, l) => a + cashFor(l, save.loot[l.id] || 0), 0) + save.bonus;
 export const wallet = () => total() - save.spent;

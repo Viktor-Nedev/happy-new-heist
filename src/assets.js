@@ -25,7 +25,7 @@ const EMOJI = {
   'loot.d32': '🖼️', 'loot.d33': '🥸', 'loot.d34': '🔗', 'loot.d35': '🚓', 'loot.d36': '🧸', 'loot.d37': '🎠', 'loot.d38': '🚂', 'loot.d39': '📜',
   'loot.d40': '🐷', 'loot.d41': '⌛', 'loot.d42': '🚪', 'loot.d43': '💌', 'loot.jan1': '🪩',
   'dev.cap': '👮', 'dev.keyring': '🗝️', 'dev.flame': '🔥',
-  'dev.coin': '🪙', 'dev.gift': '🎁', 'dev.key': '🗝️', 'dev.clock': '⏰', 'dev.box': '📦', 'dev.lantern': '🏮',
+  'dev.coin': '🪙', 'dev.key': '🗝️', 'dev.clock': '⏰', 'dev.box': '📦', 'dev.lantern': '🏮',
   'bakery.0': '🧁', 'bakery.1': '🍞', 'bakery.2': '☕', 'bakery.3': '🔥', 'bakery.4': '🌾', 'bakery.5': '🥖', 'bakery.6': '🎂', 'bakery.7': '🎄',
   'museum.0': '🦖', 'museum.1': '🏺', 'museum.2': '⚱️', 'museum.3': '🏛️', 'museum.4': '🛡️', 'museum.5': '🪑', 'museum.6': '➰', 'museum.7': '🌴',
   'police.0': '🗄️', 'police.1': '🗃️', 'police.2': '⛓️', 'police.3': '☕', 'police.4': '📦', 'police.5': '🪑', 'police.6': '🚧', 'police.7': '🚰',
@@ -37,7 +37,8 @@ const EMOJI = {
   'carnival.0': '🥁', 'carnival.1': '🍉', 'carnival.2': '🔊', 'carnival.3': '🌴', 'carnival.4': '🦜', 'carnival.5': '🍍', 'carnival.6': '🎏', 'carnival.7': '🌞',
   'roof.0': '🧱', 'roof.1': '🛢️', 'roof.2': '🪟', 'roof.3': '🧱', 'roof.4': '🗿', 'roof.5': '🪟', 'roof.6': '➖', 'roof.7': '🔭',
   'dance.0_0': '🦫', 'dance.0_1': '🦫', 'dance.1_0': '🐸', 'dance.1_1': '🐸', 'dance.2_0': '🦜', 'dance.2_1': '🦜', 'dance.3_0': '🦥', 'dance.3_1': '🦥',
-  'perk.smoke': '💣', 'perk.life': '❤️', 'perk.speed': '👟', 'perk.soft': '🥿', 'perk.long': '🧤', 'perk.tape': '🎞️', 'perk.shades': '🕶️', 'perk.key': '🗝️', 'perk.clover': '🍀', 'perk.ball': '🔮', 'perk.late': '🎆', 'perk.cap': '👮',
+  'sou.0': '🥝', 'sou.1': '👑', 'sou.2': '🪃', 'sou.3': '🏄', 'sou.4': '🐱', 'sou.5': '🦁', 'sou.6': '🐘', 'sou.7': '🛺', 'sou.8': '🐚', 'sou.9': '🐫', 'sou.10': '🧞', 'sou.11': '🥣', 'sou.12': '🗼', 'sou.13': '🫖', 'sou.14': '🎸', 'sou.15': '🐻‍❄️', 'sou.16': '⚽', 'sou.17': '🦞', 'sou.18': '🍎', 'sou.19': '👒', 'sou.20': '👢', 'sou.21': '🎲', 'sou.22': '🫎', 'sou.23': '🍍',
+  'dev.gift': '🎁', 'perk.smoke': '💣', 'perk.life': '❤️', 'perk.speed': '👟', 'perk.soft': '🥿', 'perk.long': '🧤', 'perk.tape': '🎞️', 'perk.shades': '🕶️', 'perk.key': '🗝️', 'perk.clover': '🍀', 'perk.ball': '🔮', 'perk.late': '🎆', 'perk.cap': '👮',
   'tower.0': '⚙️', 'tower.1': '🔔', 'tower.2': '🕰️', 'tower.3': '🛢️', 'tower.4': '🥂', 'tower.5': '🍱', 'tower.6': '🎈', 'tower.7': '📦',
   'ui.play': '▶', 'ui.rewind': '⏪', 'ui.wait': '⏳', 'ui.home': '🏠', 'ui.sound': '🔊', 'ui.mute': '🔇', 'ui.star': '⭐', 'ui.star_empty': '☆', 'ui.lock': '🔒', 'ui.next': '⏩', 'ui.hand': '👆',
 };

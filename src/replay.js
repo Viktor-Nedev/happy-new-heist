@@ -19,6 +19,8 @@ export function midnightText(d) {
   if (d.day) return { a: 'HEIST OF', b: 'THE DAY!', from: d.date[0], to: d.date[0] };
   if (d.year) return { a: 'HAPPY NEW', b: 'YEAR!', from: d.date[1], to: d.year < 2026 ? String(d.year + 1) : '2026', stuck: d.year === 2026, note: d.year === 2026 && '...wait, where is the ball?' };
   if (d.deliver) return { a: 'HAPPY NEW', b: 'YEAR!', from: '2026', to: '2027' };
+  if (d.id === 'last') return { a: 'HAPPY NEW', b: '...HM?', from: '2026', to: '2026', stuck: true, note: 'Where are the last ten seconds?' };
+  if (d.place) return { a: 'HAPPY NEW', b: 'YEAR!', from: '2026', to: '2027', note: `Midnight in ${d.place[0] + d.place.slice(1).toLowerCase()}. Next city, please!` };
   return { a: 'HAPPY NEW', b: 'YEAR?', from: d.date[0], to: `DEC ${+d.id.slice(1) + 1}`, note: 'No ball, no midnight, no January.' };
 }
 

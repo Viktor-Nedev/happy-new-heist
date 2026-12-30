@@ -6,18 +6,21 @@ import '@fontsource/unifrakturcook';
 import { loadSprites, sprites } from './assets.js';
 import { loadAudio, unlock, setMuted, hush, audioState } from './audio/engine.js';
 import { save, store } from './save.js';
-import { Loading, Title, Years, Paper, Daily, Shop, Movie, Ending, Finale } from './screens.js';
+import { Loading, Title, Years, Paper, Daily, Shop, Movie, Ending, Finale, Epilogue } from './screens.js';
 import { Play } from './play.js';
 import { Replay } from './replay.js';
 import { loadDaily, daily } from './daily.js';
 import { loadMovies } from './movies.js';
+import { Tour, loadTour } from './tour.js';
+import { drawNews, check } from './feats.js';
+import { Lair, Feats } from './lair.js';
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d', { alpha: false });
 
 export const app = {
   g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0,
-  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale },
+  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue },
 
   go(name, args = {}) {
     if (this.next) return;
@@ -75,6 +78,7 @@ export function tick(dt) {
   g.setTransform(app.k, 0, 0, app.k, (Math.random() - 0.5) * s * app.k, (Math.random() - 0.5) * s * app.k);
   g.fillStyle = '#0a1030'; g.fillRect(-20, -20, app.W + 40, app.H + 40);
   app.screen.draw(g);
+  drawNews(g, dt);
   if (app.fade > 0) { g.fillStyle = `rgba(8,11,32,${app.fade})`; g.fillRect(-20, -20, app.W + 40, app.H + 40); }
 }
 
@@ -88,6 +92,6 @@ const load = app.screen;
 Promise.all([
   loadSprites(() => load.tick(), (n) => load.expect(n)),
   loadAudio(() => load.tick()),
-  loadDaily(), loadMovies(),
+  loadDaily(), loadMovies(), loadTour(),
   ...['400 40px "Titan One"', '600 20px "Fredoka Variable"', '900 40px "Playfair Display"', 'italic 700 20px "Playfair Display"', '700 40px "UnifrakturCook"'].map((f) => document.fonts.load(f).catch(() => {})),
-]).finally(() => { setMuted(save.muted); app.go('title'); });
+]).finally(() => { setMuted(save.muted); check({}, true); app.go('title'); });

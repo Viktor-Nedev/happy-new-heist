@@ -10,14 +10,18 @@ import { Sparks } from './render/fx.js';
 import { text, digits, panel, pill, paragraph, Buttons, INK, GOLD, CREAM, CORAL, TEAL } from './render/ui.js';
 import { fit, stamp } from './assets.js';
 import { play, events, scrubNotes, tapeNoise } from './audio/engine.js';
-import { save, store } from './save.js';
+import { save, store, chapterOf } from './save.js';
 import { raccoon } from './shop.js';
+import { hearts } from './tour.js';
+import { line, bubble } from './chat.js';
+import { styleOf } from './feats.js';
 
 const TOP = 116;
 const STRIP = { x: 152, w: 416, h: 62 };
 const ALARM = { dog: 'bark', goose: 'honk', owl: 'hoot', nut: 'crack' };
 const LOOT = { coin: 1, gift: 1, key: 1, pick: 1, cap: 1 };
 const seenTip = new Set();
+const p0 = (p) => p.tape - (p.end - p.cur) < 45;
 
 export class Play {
   // def: one of LEVELS or a daily heist
@@ -30,7 +34,7 @@ export class Play {
     this.fresh();
     this.fx = new Sparks();
     this.phase = seenTip.has(def.id + live) ? 'plan' : 'card';
-    this.t = 0; this.still = 1; this.tape = 0; this.rush = 0; this.fails = 0; this.takes = 1;
+    this.quiet = 1.6; this.t = 0; this.still = 1; this.tape = 0; this.rush = 0; this.fails = 0; this.takes = 1;
     this.fingers = new Map();
     this.ui = new Buttons();
     this.resize();
@@ -38,7 +42,7 @@ export class Play {
 
   fresh() {
     this.plan = new Plan(this.L);
-    if (this.tour) this.plan.tape = this.tour.tape;
+    if (this.tour) this.plan.tape = this.tour.tape();
     if (this.L.duo) this.plan.swap(); // Pip opens the way, so he goes first
     this.going = false; this.acc = 0;
   }
@@ -55,6 +59,7 @@ export class Play {
       { id: 'rewind', x: 76, y: this.barY, w: 108, h: 88, icon: 'ui.rewind', sub: this.live ? 'AGAIN' : 'REWIND', fill: TEAL, side: '#2b7f78' },
       { id: 'wait', x: 644, y: this.barY, w: 108, h: 88, icon: 'ui.wait', sub: 'WAIT', fill: GOLD, hidden: this.live },
       { id: 'swap', x: 142, y: this.top + H - 27, w: 236, h: 50, label: '', size: 25, hidden: !this.L.duo },
+      { id: 'smoke', x: 612, y: this.top + H - 27, w: 180, h: 50, label: 'SMOKE', icon: 'perk.smoke', size: 26, fill: CREAM, side: '#a9977a', hidden: !this.L.mod.smoke },
       { id: 'hint', x: 640, y: this.top + H - 27, w: 124, h: 50, label: 'HINT', size: 26, fill: CREAM, side: '#a9977a', hidden: true },
     ]);
     this.labels();
@@ -66,7 +71,8 @@ export class Play {
     this.btn('hint').hidden = this.live || !this.route() || (save.fails[this.def.id] || 0) < 3;
   }
 
-  leave() { tapeNoise(0); }
+  leave() { tapeNoise(0); if (this.tour && this.phase !== 'away' && !this.tour.run.over) this.tour.pause(this.plan.tape - (this.plan.end - this.plan.cur)); }
+  back() { if (this.tour) this.app.go('tour'); else this.app.go(this.def.day ? 'daily' : 'years', { chapter: chapterOf(this.def.i) }); }
   btn(id) { return this.ui.list.find((b) => b.id === id); }
 
   // ---------------------------------------------------------------- input
@@ -110,7 +116,8 @@ export class Play {
     if (f.b) {
       f.b.held = false;
       if (cancelled || this.ui.hit(x, y) !== f.b) return;
-      if (f.role === 'home') this.app.go(this.def.day ? 'daily' : 'years', { chapter: this.def.i >= 12 ? 1 : 0 });
+      if (f.role === 'home') this.back();
+      if (f.role === 'smoke') this.smoke();
       if (f.role === 'swap') this.swap();
       if (f.role === 'hint') this.hint();
       if (f.role === 'rewind' && this.live) this.retake();
@@ -130,6 +137,25 @@ export class Play {
     play('tube', { gain: 0.5, rate: this.plan.who ? 1.3 : 0.9 });
     scrubNotes(this.def.world, this.plan.now.loot, a, this.plan.cur);
     if (this.plan.stopped) this.settle();
+  }
+
+  // somebody has something to say: guards while the world stands still, and whoever has just been unlucky
+  say(who, set, kind, long = 2.6) { const str = line(set, kind); if (str) this.talk = { who, str, t: 0, long, loud: set === 'catch' }; }
+  chatter(dt) {
+    const k = this.talk, busy = this.phase !== 'plan' || this.still < 0.25;
+    if (k && ((k.t += dt * (busy && k.who !== 'me' && !k.loud ? 5 : 1)) > k.long)) this.talk = null;
+    if (busy || this.talk || this.L.guards.length === 0) return;
+    this.quiet -= dt;
+    if (this.quiet > 0) return;
+    this.quiet = 7 + Math.random() * 6;
+    const n = (Math.random() * this.L.guards.length) | 0, g = this.plan.now.g[n], s = this.plan.me;
+    if (Math.hypot(g.x - s.x, g.y - s.y) > 120) this.say(n, 'look', this.L.guards[n].type);
+  }
+
+  smoke() {
+    const from = this.plan.cur;
+    if (this.phase !== 'plan' || !this.plan.drop()) return play('hide', { gain: 0.5 });
+    this.advanced(from);
   }
 
   // a ghost runs the next seconds of a line that works
@@ -153,7 +179,8 @@ export class Play {
     if (this.phase === 'card' && on) return this.down(0, 0, -1);
     const b = code === 'Space' ? this.btn('wait') : code === 'ArrowLeft' || code === 'Backspace' ? this.btn('rewind') : null;
     if (b) b.held = on;
-    if (code === 'Escape' && on) this.app.go(this.def.day ? 'daily' : 'years');
+    if (code === 'Escape' && on) this.back();
+    if (code === 'KeyS' && on) this.smoke();
     if (code === 'Tab' && on && this.L.duo) this.swap();
   }
 
@@ -184,6 +211,8 @@ export class Play {
     this.still += dt;
     this.swapped = (this.swapped ?? 9) + dt;
     this.nudge = Math.max(0, (this.nudge || 0) - dt);
+    this.chatter(dt);
+    if (this.cry && (this.cry.t += dt) > 1.3) this.cry = null;
     if (this.show && (this.show.t += dt) > 5.4) this.show = null;
 
     if (this.phase === 'plan' && this.live) {
@@ -212,17 +241,28 @@ export class Play {
     } else if (this.phase === 'trouble' && this.live) {
       if (this.t > 1.1) this.retake();
     } else if (this.phase === 'trouble' && this.t > (this.fails < 3 ? 1.25 : 0.8)) {
+      // on tour the film can run out, and then it costs a life
+      if (this.tour && p.cur - p.floor < 45) return this.fall();
       this.phase = 'tape'; this.t = 0; this.tapeFrom = p.cur;
-      this.tapeTo = Math.max(0, p.cur - (p.now.status === 'late' ? 150 : 72));
+      this.tapeTo = Math.max(p.floor, p.cur - (p.now.status === 'late' ? 150 : 72));
     } else if (this.phase === 'tape') {
       const q = Math.min(1, this.t / 0.7), e = q * q * (3 - 2 * q);
       this.look(this.tapeFrom + (this.tapeTo - this.tapeFrom) * e);
       this.tape = 1;
       if (q >= 1) { this.phase = 'plan'; this.t = 0; this.rewound = true; this.labels(); }
     } else if (this.phase === 'away' && this.t > 1.05) {
-      this.app.go('replay', { def: this.def, live: this.live, hist: p.hist.slice(0, p.cur + 1), lines: p.lines });
+      if (this.tour) this.app.go('tour', { won: { mask: p.now.loot, st: styleOf(p.hist.slice(0, p.cur + 1)) } });
+      else this.app.go('replay', { def: this.def, live: this.live, hist: p.hist.slice(0, p.cur + 1), lines: p.lines });
     }
     tapeNoise(this.tape);
+  }
+
+  fall() {
+    const left = this.tour.hurt();
+    if (left <= 0) { this.phase = 'lost'; return this.app.go('tour'); }
+    this.fresh(); this.phase = 'plan'; this.t = 0; this.still = 1; this.rewound = false;
+    this.cry = { str: left > 1 ? `${left} LIVES LEFT` : 'LAST LIFE!', color: CORAL, t: 0 }; this.app.shake = 0.8;
+    play('crash', { gain: 0.5 }); this.fx.burst(60 + left * 45, H - 24, 24, { colors: [CORAL, '#ffb3a6'] });
   }
 
   advanced(from) {
@@ -246,6 +286,7 @@ export class Play {
       for (const e of st.ev) {
         if (e === 'lever' || e === 'tube' || e === 'pop') this.fx.ring(s.x, s.y, '#5fd6c4', 110);
         if (LOOT[e]) { this.fx.burst(s.x, s.y - 16, 14); this.fx.ring(s.x, s.y - 10); }
+        if (e === 'treasure' && Math.random() < 0.7) this.say('me', 'self', 'loot', 1.1);
         if (e === 'treasure') { this.fx.burst(s.x, s.y - 16, 36, { speed: 330, size: 7, life: 1 }); this.fx.ring(s.x, s.y - 10, '#fff3d6', 130); this.app.shake = Math.max(this.app.shake, 0.35); }
         if (e === 'clock' || e === 'plate') this.fx.ring(s.x, s.y, '#5fd6c4', 110);
       }
@@ -264,12 +305,14 @@ export class Play {
 
   trouble(quiet) {
     const s = this.plan.now;
-    this.phase = 'trouble'; this.t = quiet ? 1 : 0; this.fails++;
+    this.phase = 'trouble'; this.t = quiet ? 1 : 0; this.fails++; if (!quiet) save.oops++;
     if (!quiet && !this.live && this.def.i !== undefined) { save.fails[this.def.id] = (save.fails[this.def.id] || 0) + 1; store(); }
     for (const f of this.fingers.values()) if (f.b) f.b.held = false;
     this.fingers.clear();
     if (quiet) return;
     this.app.shake = 0.9;
+    const by = s.by?.guard, type = by !== undefined && this.L.guards[by].type;
+    if (s.status === 'late') this.say('me', 'self', 'late'); else if (!type || type === 'beam') this.say(s.by.pip ? 'pip' : 'me', 'self', type || 'laser'); else this.say(by, 'catch', type);
     if (s.status === 'caught') {
       play('caught', { gain: 0.8 });
       if (s.by.guard !== undefined) play(ALARM[this.L.guards[s.by.guard].type], { gain: 0.8, at: 0.12 });
@@ -294,16 +337,20 @@ export class Play {
     if (this.show) this.drawHint(g, time);
     this.fx.draw(g);
     if (this.phase === 'plan') this.guide(g, s, time);
+    if (this.talk && this.phase !== 'card') { const k = this.talk, o = k.who === 'me' ? s : k.who === 'pip' ? s.p : s.g[k.who]; if (o) bubble(g, k.str, o.x, o.y - 66, Math.min(k.t, (k.long - k.t) * 1.4), { loud: k.loud }); }
     if (this.tape > 0.05) this.vhs(g, time);
     g.restore();
 
+    if (this.tour) this.gauges();
     this.hud(g, s, time);
     this.strip(g, time);
     this.ui.draw(g, time);
+    if (this.tour) hearts(g, 44, this.top + H - 25, this.tour.run.lives, 38, 0);
     if (this.phase === 'plan') {
       this.hints(g, s);
       if (this.swapped < 1.1 && !this.live) { g.save(); g.globalAlpha = Math.min(1, (1.1 - this.swapped) * 3); this.shout(g, pip ? 'PIP\u2019S TURN' : 'RACCOON\u2019S TURN', pip ? TEAL : GOLD, this.swapped); g.restore(); }
       if (this.live && !this.going) this.shout(g, 'LIVE!', CORAL);
+      if (this.cry) { g.save(); g.globalAlpha = Math.min(1, (1.3 - this.cry.t) * 3); this.shout(g, this.cry.str, this.cry.color, this.cry.t); g.restore(); }
     }
     if (this.phase === 'trouble') this.shout(g, s.status === 'late' ? 'TIME\u2019S UP!' : s.by?.laser !== undefined ? 'ZAPPED!' : s.by?.pip ? 'PIP SPOTTED!' : 'SPOTTED!', CORAL);
     if (this.phase === 'away') {
@@ -313,6 +360,13 @@ export class Play {
       this.shout(g, 'GOT AWAY!', GOLD);
     }
     if (this.phase === 'card') this.card(g, time);
+  }
+
+  // how much film and smoke is left
+  gauges() {
+    const { plan: p } = this, left = Math.max(0, p.tape - (p.end - p.cur)) / 60, b = this.btn('smoke'), r = this.btn('rewind');
+    r.sub = `${left.toFixed(1)}s`; r.fill = left < 2 ? CORAL : TEAL; r.side = left < 2 ? '#a93d35' : '#2b7f78';
+    if (!b.hidden) { b.label = `SMOKE ${p.now.bombs}`; b.fill = p.now.bombs ? CREAM : '#8fa0bd'; }
   }
 
   // did the other thief move just now?
@@ -381,7 +435,7 @@ export class Play {
     text(g, this.live ? `TAKE ${this.takes}` : this.def.date[0], 150, y - 15, 24, { color: this.live ? CORAL : '#a9c3e6', max: 116 });
     text(g, this.def.date[1], 150, y + 13, 32, { color: CREAM });
     g.save(); g.translate(330, y); g.scale(beat, beat);
-    digits(g, left.toFixed(1), 0, 2, 82, { color: low ? CORAL : GOLD, stroke: 14 });
+    digits(g, left.toFixed(1), 0, 2, left > 9.94 ? 74 : 82, { color: low ? CORAL : GOLD, stroke: 14 });
     g.restore();
     this.L.loots.forEach((o, i) => {
       const x = 462 + i * 62, got = s.loot & o.bit;
@@ -404,6 +458,10 @@ export class Play {
       const xx = at(i * 60);
       if (i) { g.fillStyle = 'rgba(20,27,52,.55)'; g.fillRect(xx - 1.5, y, 3, h); }
       text(g, String(10 - i), xx + w / 20, y + h / 2 + 1, 23, { color: p.cur > i * 60 + 30 ? INK : 'rgba(255,243,214,.55)' });
+    }
+    if (p.floor) { // the film does not reach back this far any more
+      g.fillStyle = 'rgba(20,27,52,.78)'; g.fillRect(x, y, at(p.floor) - x, h);
+      g.fillStyle = CORAL; g.fillRect(at(p.floor) - 2, y - 6, 4, h + 12);
     }
     let mask = 0;
     for (const s of p.hist) if (s.loot !== mask) { g.fillStyle = CORAL; g.beginPath(); g.arc(at(s.n), y + 2, 7, 0, 7); g.fill(); g.strokeStyle = CREAM; g.lineWidth = 2.5; g.stroke(); mask = s.loot; }
@@ -431,8 +489,9 @@ export class Play {
       if (plan.done && !other) h = plan.who ? 'Pip is safe. Now the raccoon!' : 'The raccoon is out. Bring Pip home too!';
       if (this.nudge) h = plan.who ? 'Pip is already down the hole. Draw the raccoon.' : 'He is already down the hole. Draw Pip.';
     }
+    if (this.tour) h = this.tour.run.i === 0 && !this.drawn && this.t > 0.6 ? 'On tour you have only ten seconds of film to rewind per city.' : p0(plan) ? 'No film left! Get caught now and it costs a life.' : null;
     if (this.show) h = 'This way works. Follow the ghost!';
-    if (h) pill(g, h, 360, this.top + H - (this.L.duo || !this.btn('hint').hidden ? 92 : 24), 25);
+    if (h) pill(g, h, 360, this.top + H - (this.L.duo || this.tour || !this.btn('hint').hidden ? 92 : 24), 25);
   }
 
   card(g, time) {

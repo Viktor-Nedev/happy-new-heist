@@ -151,3 +151,12 @@ export function iris(g, w, h, x, y, q) {
   g.fill();
   if (r > 4) { g.strokeStyle = '#ffc94d'; g.lineWidth = Math.min(9, 2 + r * 0.05); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
 }
+
+// a band of light that runs over a card; q: 0 left of it, 1 right of it, outside of that nothing
+export function sheen(g, x, y, w, h, r, q, a = 0.5) {
+  if (q <= 0 || q >= 1) return;
+  const lean = h * 0.35, b = Math.max(26, w * 0.16), m = x - lean - b + (w + lean * 2 + b * 2) * q;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); g.transform(1, 0, -lean / h, 1, (lean / h) * (y + h / 2), 0);
+  const l = g.createLinearGradient(m - b, 0, m + b, 0); l.addColorStop(0, 'rgba(255,252,235,0)'); l.addColorStop(0.5, `rgba(255,252,235,${a})`); l.addColorStop(1, 'rgba(255,252,235,0)');
+  g.fillStyle = l; g.fillRect(m - b, y, b * 2, h); g.restore();
+}

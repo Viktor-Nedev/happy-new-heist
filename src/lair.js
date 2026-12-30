@@ -7,10 +7,11 @@ import { Sparks } from './render/fx.js';
 import { sprite, fit } from './assets.js';
 import { play } from './audio/engine.js';
 import { save, total, money, chapterOpen } from './save.js';
-import { FEATS, points, rank, RANKS } from './feats.js';
+import { FEATS, points, rank, RANKS, badge } from './feats.js';
 import { raccoon } from './shop.js';
 import { bubble } from './chat.js';
 import { keep } from './clip.js';
+import { glint, sheen, shine, glow } from './render/glow.js';
 
 const SAY = {
   2015: 'My first donut. I still have the crumbs.', 2016: 'It was not my birthday. It is now.', 2017: 'Real gold. Tastes terrible.', 2018: 'I live in it on weekends.', 2019: 'It looked at me first.', 2020: 'It moves sometimes. I do not ask.',
@@ -76,14 +77,16 @@ export class Lair extends Screen {
         const gl = g.createRadialGradient(c.x, c.y - s * 0.5, 4, c.x, c.y - s * 0.5, s * 0.75); gl.addColorStop(0, 'rgba(255,205,110,.42)'); gl.addColorStop(1, 'rgba(255,205,110,0)');
         g.fillStyle = gl; g.fillRect(c.x - s, c.y - s * 1.3, s * 2, s * 1.4);
         const pic = sprite(c.name), h = pic ? Math.min(s, (s * pic.h) / pic.w * 1.05) : s;
-        g.save(); g.translate(c.x, c.y - 4); g.rotate(rot); g.scale(k * (on ? 1.08 : 1), k * (on ? 1.08 : 1)); fit(g, c.name, 0, -h / 2, s * 1.05, h); g.restore();
+        g.save(); g.translate(c.x, c.y - 4); g.rotate(rot); g.scale(k * (on ? 1.08 : 1), k * (on ? 1.08 : 1)); fit(g, c.name, 0, -h / 2, s * 1.05, h); shine(g, c.name, 0, -h / 2, s * 1.05, h, (t * 0.55 - c.i * 0.11) % 3.4, { a: 0.6 }); g.restore();
+        glint(g, c.x + s * 0.3, c.y - h * 0.86, s * 0.24, Math.sin(t * 1.5 + c.i * 2.3) * 4 - 3, t * 0.4);
       } else { g.fillStyle = 'rgba(8,11,36,.5)'; g.beginPath(); g.ellipse(c.x, c.y - s * 0.42, s * 0.36, s * 0.42, 0, 0, 7); g.fill(); text(g, '?', c.x + rot * 60, c.y - s * 0.42, s * 0.5, { color: 'rgba(255,243,214,.4)' }); }
     }
     const y = H - 118, r = rank(), next = RANKS[r.i + 1], p = points();
     raccoon(g, 'run_d0', 100, y + 4 - Math.abs(Math.sin(t * 2.4)) * 4, 170);
-    text(g, r.name.toUpperCase(), 196, y - 78, 31, { align: 'left', color: GOLD, stroke: 8, max: 494 });
+    if (sprite(badge(r))) { glow(g, '255,200,100', 652, y - 90, 60, 0.5); fit(g, badge(r), 652, y - 90 + Math.sin(t * 2) * 2, 62, 62); }
+    text(g, r.name.toUpperCase(), 196, y - 78, 31, { align: 'left', color: GOLD, stroke: 8, max: 418 });
     g.fillStyle = INK; g.beginPath(); g.roundRect(194, y - 54, 490, 28, 14); g.fill();
-    g.fillStyle = CORAL; g.beginPath(); g.roundRect(199, y - 49, Math.max(18, 480 * (next ? (p - r.need) / (next.need - r.need) : 1)), 18, 9); g.fill();
+    { const w = Math.max(18, 480 * (next ? (p - r.need) / (next.need - r.need) : 1)), l = g.createLinearGradient(0, y - 49, 0, y - 31); l.addColorStop(0, '#ffa08e'); l.addColorStop(1, '#e8504a'); g.fillStyle = l; g.beginPath(); g.roundRect(199, y - 49, w, 18, 9); g.fill(); sheen(g, 199, y - 49, w, 18, 9, (t * 0.7) % 1.8, 0.7); glow(g, '255,150,120', 199 + w, y - 40, 24, 0.7 + Math.sin(t * 4) * 0.2); }
     text(g, next ? `${next.need - p} points to ${next.name}` : 'There is nothing above this.', 196, y - 8, 21, { align: 'left', font: BODY, weight: 600, stroke: 5, max: 490 });
     if (this.talk && this.talk.t < 5) bubble(g, this.talk.str, 100, y - 168, Math.min(this.talk.t, (5 - this.talk.t) * 1.4), { size: 25 });
     this.fx.draw(g);
@@ -155,6 +158,7 @@ export class Feats extends Screen {
       g.fillStyle = on ? CREAM : '#5d6f92'; g.beginPath(); g.roundRect(x, y, 338, h, 14); g.fill();
       fit(g, on ? f.icon : 'ui.lock', x + 34, y + h / 2, 44, 44, { alpha: on ? 1 : 0.55 });
       text(g, f.name, x + 66, y + h * 0.32, 21, { align: 'left', color: on ? CORAL : '#dfe8f7', max: 266 });
+      if (on) sheen(g, x, y, 338, h, 14, (t * 0.6 - i * 0.05) % 2.8, 0.5);
       text(g, f.what, x + 66, y + h * 0.7, 17.5, { align: 'left', font: BODY, weight: 600, color: on ? '#5b4636' : '#c4d0e4', max: 266 });
       g.restore();
     });

@@ -26,6 +26,31 @@ const NIGHT = [[122, 122, 168], [98, 124, 178], [126, 110, 156], [104, 124, 178]
 const BEAM = { dog: '255,214,120', goose: '255,170,96', owl: '120,235,215', nut: '255,128,108', beam: '255,244,214' };
 // paintings, pipes and garlands: the cells of the two sheets that belong to every world
 const DECOR = [[0, 1, 2, 8, 23], [3, 5, 23], [6, 7, 8], [9, 10, 11], [12, 13, 14, 23], [15, 16, 8], [17, 18], [19, 20], [21, 22, 23]];
+// what lies on the floor of every world; the flat ones are never turned
+const DECALS = [[1, 0, 1], [3, 2, 3], [4, 3, 4], [5, 11, 5], [6, 4, 6], [7, 3, 7], [10, 8, 10], [9, 11, 9], [10, 11, 10]], FLAT = [1, 2, 3, 7];
+function decal(g, n, seed) {
+  const r = (i) => hash(seed + i * 3.7, i * 1.9 + 2), blob = (R, col, wob = 0.24, k = 1) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, d = R * k * (1 + (Math.sin(a * 2 + r(1) * 9) * 0.4 + Math.sin(a * 3 + r(2) * 9) * 0.34 + Math.sin(a * 5 + r(3) * 9) * 0.26) * wob); g.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.72); } g.fill(); };
+  const scatter = (count, R, f) => { for (let i = 0; i < count; i++) { const a = r(i + 40) * TAU, d = Math.sqrt(r(i + 90)) * R; g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d * 0.85); g.rotate(r(i + 7) * TAU); f(i, r(i + 150)); g.restore(); } };
+  if (n === 0) { blob(44, 'rgba(255,252,240,.28)'); blob(37, 'rgba(255,252,240,.34)'); blob(27, 'rgba(255,255,250,.5)', 0.3); scatter(26, 58, (i, v) => { g.fillStyle = 'rgba(255,252,240,.7)'; g.beginPath(); g.arc(0, 0, 1 + v * 2.4, 0, TAU); g.fill(); }); }
+  else if (n === 1) { // a round checked rug
+    g.strokeStyle = '#f0dfb8'; g.lineWidth = 2.5; for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); g.lineTo(Math.cos(a) * 53, Math.sin(a) * 53); g.stroke(); }
+    g.save(); g.beginPath(); g.arc(0, 0, 47, 0, TAU); g.clip(); g.fillStyle = '#efdcb4'; g.fillRect(-50, -50, 100, 100); g.fillStyle = 'rgba(200,64,58,.62)'; for (let i = -4; i < 5; i++) { if (i % 2) continue; g.fillRect(i * 12 - 6, -50, 12, 100); g.fillRect(-50, i * 12 - 6, 100, 12); } g.restore();
+    g.strokeStyle = '#a63a36'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.stroke();
+  } else if (n === 2 || n === 7) { // a carpet with a golden edge
+    const c = n === 2 ? ['#8e2a35', '#a93a40'] : ['#1f5f52', '#2c7a66']; g.strokeStyle = '#e4c07a'; g.lineWidth = 2; for (let i = 0; i < 17; i++) for (const m of [-1, 1]) { g.beginPath(); g.moveTo(m * 58, -34 + i * 4.25); g.lineTo(m * 65, -34 + i * 4.25); g.stroke(); }
+    g.fillStyle = c[0]; g.fillRect(-59, -38, 118, 76); g.strokeStyle = '#e0ae55'; g.lineWidth = 3; g.strokeRect(-53, -32, 106, 64); g.fillStyle = c[1]; g.fillRect(-46, -25, 92, 50); g.fillStyle = '#e0ae55';
+    for (const [x, s] of [[-26, 8], [0, 14], [26, 8]]) { g.beginPath(); g.moveTo(x, -s); g.lineTo(x + s, 0); g.lineTo(x, s); g.lineTo(x - s, 0); g.fill(); } g.fillStyle = c[0]; g.beginPath(); g.moveTo(0, -7); g.lineTo(7, 0); g.lineTo(0, 7); g.lineTo(-7, 0); g.fill();
+  } else if (n === 3) { // a star of stone and brass
+    g.fillStyle = '#232e52'; g.beginPath(); g.arc(0, 0, 50, 0, TAU); g.fill(); g.strokeStyle = '#d8a650'; g.lineWidth = 4; g.stroke(); g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 36, 0, TAU); g.stroke();
+    for (const [R, o] of [[30, 1], [46, 0]]) for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + (o * TAU) / 8; for (const m of [-1, 1]) { g.fillStyle = m > 0 ? '#f0cf86' : '#a8752c'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); g.lineTo(Math.cos(a + m * 0.78) * R * 0.26, Math.sin(a + m * 0.78) * R * 0.26); g.fill(); } }
+  } else if (n === 4) { blob(30, 'rgba(14,14,24,.55)'); scatter(5, 50, (i, v) => { const R = 7 + v * 8; g.fillStyle = v > 0.5 ? '#c89038' : '#9a6a30'; for (let k = 0; k < 8; k++) { g.rotate(TAU / 8); g.fillRect(-2.4, -R - 3, 4.8, 6); } g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.fillStyle = 'rgba(14,14,30,.8)'; g.beginPath(); g.arc(0, 0, R * 0.36, 0, TAU); g.fill(); }); }
+  else if (n === 5) scatter(6, 40, (i, v) => { g.fillStyle = 'rgba(6,8,30,.3)'; g.fillRect(-13, -17, 30, 38); g.fillStyle = v > 0.7 ? '#d9b06a' : '#eef0e6'; g.fillRect(-15, -19, 30, 38); g.fillStyle = 'rgba(40,52,90,.45)'; for (let k = 0; k < 5; k++) g.fillRect(-11, -13 + k * 6, 14 + hash(i, k) * 8, 2); });
+  else if (n === 6) scatter(12, 50, (i, v) => { g.fillStyle = ['#ef6f5e', '#4fc4b4', '#f6cd6a'][i % 3]; g.beginPath(); g.moveTo(-9 - v * 6, -5); g.lineTo(4, -9 * v - 4); g.lineTo(11 + v * 5, 3); g.lineTo(-2, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-4, -2, 8, 2); });
+  else if (n === 8) { g.strokeStyle = 'rgba(232,250,255,.9)'; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + r(i) * 0.5; let x = 0, y = 0; for (let k = 0; k < 4; k++) { const b = a + (r(i * 5 + k) - 0.5) * 1.1, d = 8 + r(i + k * 9) * 9; g.lineWidth = 2.6 - k * 0.6; g.beginPath(); g.moveTo(x, y); x += Math.cos(b) * d; y += Math.sin(b) * d; g.lineTo(x, y); g.stroke(); } } }
+  else if (n === 9) scatter(44, 62, (i, v) => { g.fillStyle = ['#ffd166', '#ff6b57', '#4fc4b4', '#fff3d6'][i % 4]; if (i % 7 === 0) { g.strokeStyle = g.fillStyle; g.lineWidth = 2.6; g.beginPath(); for (let k = 0; k < 14; k++) g.lineTo(k * 2.2 - 15, Math.sin(k * 0.9) * 4); g.stroke(); } else g.fillRect(-3, -2, 5 + v * 3, 4); });
+  else if (n === 10) { blob(52, 'rgba(210,230,255,.3)'); blob(45, 'rgba(222,238,255,.5)'); blob(36, 'rgba(255,255,255,.7)', 0.28); scatter(14, 60, (i, v) => { g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(0, 0, 1.5 + v * 3, 0, TAU); g.fill(); }); }
+  else if (n === 11) { blob(46, 'rgba(18,34,74,.45)'); blob(42, 'rgba(38,66,120,.75)'); blob(35, 'rgba(110,158,216,.4)'); g.strokeStyle = 'rgba(230,244,255,.7)'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.ellipse(-4, -2, 26, 16, 0, 3.5, 4.8); g.stroke(); g.beginPath(); g.ellipse(4, 4, 18, 10, 0, 0.3, 1.2); g.stroke(); }
+}
 const OPEN_AIR = 7; // from this world on there is no roof
 
 const make = (w, h, k) => {
@@ -93,6 +118,7 @@ export class Scene {
       }
     }
     if (this.L.icy) this.rink(g);
+    this.litter(g);
     // soft contact shadows where the floor meets walls
     for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
       if (this.wall(q, r)) continue;
@@ -113,6 +139,26 @@ export class Scene {
     for (const b of L.levers) glow(g, '5,8,34', b.x, b.y + 16, 30, 0.6, 13);
     for (const h of [L.start, L.exit]) glow(g, '5,8,34', h.x, h.y + 8, 44, 0.75, 30);
     this.floor = c;
+  }
+
+  // rugs, spills and scraps: up to three on every floor, where nothing stands and nothing lies
+  litter(g) {
+    const { L } = this, own = DECALS[this.world], busy = [...L.loots, ...L.keys, ...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes, ...L.covers, L.start, L.exit], spots = [];
+    const free = (q, r) => q > 0 && r > 0 && q < COLS && r < ROWS && !this.wall(q, r) && !L.ice?.[r * COLS + q] && !L.belt[r * COLS + q];
+    for (const p of L.props) for (const q of blocks(p)) { const b = this.size(p, q); busy.push({ x: b.x, y: b.base - 14 }); }
+    for (let r = 2; r < ROWS; r++) for (let q = 2; q < COLS; q++) {
+      const x = q * TILE, y = r * TILE;
+      if (free(q, r) && free(q - 1, r) && free(q, r - 1) && free(q - 1, r - 1) && !busy.some((b) => Math.hypot(b.x - x, b.y - y) < 74)) spots.push([hash(q * 13 + L.start.x, r * 7 + L.start.y), x, y]);
+    }
+    spots.sort((a, b) => a[0] - b[0]); const done = [];
+    for (const [v, x, y] of spots) {
+      if (done.length > 2) break; if (done.some((d) => Math.hypot(d[0] - x, d[1] - y) < 210)) continue;
+      const n = own[done.length % own.length]; done.push([x, y]);
+      g.save(); g.translate(x, y); if (!FLAT.includes(n)) g.rotate((v * 97) % TAU);
+      const s = sprite(`decal.${n}`); g.globalAlpha = FLAT.includes(n) ? 0.8 : 0.72;
+      if (s) { const k = 104 / Math.max(s.w, s.h); g.drawImage(s.img, (-s.w * k) / 2, (-s.h * k) / 2, s.w * k, s.h * k); } else decal(g, n, x + y);
+      g.restore();
+    }
   }
 
   // frozen floor: pale and shiny, with a rim of snow and a few old skate marks
@@ -525,13 +571,14 @@ export class Scene {
     const show = (name, yy, hh, o = {}) => { this.figure(g, name, x, y + 16, hh, o); stamp(g, name, x, yy, hh, o); };
     const who = type === 'dog' ? 'bulldog' : type === 'nut' ? 'nutcracker' : type, h = type === 'dog' ? 100 : type === 'goose' ? 86 : type === 'nut' ? 104 : 92;
     if (v.party) {
-      const j = Math.abs(Math.sin(v.time * 6 + i)) * 14;
-      return show(type === 'owl' ? 'owl.alert' : `${who}.party`, y + 16 - j, h, { sy: 1 + (j - 7) * 0.006, sx: 1 - (j - 7) * 0.005 });
+      const j = Math.abs(Math.sin(v.time * 6 + i)) * 14, sky = i % 2 && sprite(`${who}.sky`);
+      return show(sky ? `${who}.sky` : type === 'owl' ? 'owl.alert' : `${who}.party`, y + 16 - j, h, { sy: 1 + (j - 7) * 0.006, sx: 1 - (j - 7) * 0.005 });
     }
     const spotted = v.s.by && v.s.by.guard === i && v.s.status === 'caught';
     if (spotted) {
       const j = Math.abs(Math.sin(v.time * 14)); show(`${who}.alert`, y + 16 - j * 7, h * 1.06, { flip: v.s.x < x, sy: 1 + (j - 0.5) * 0.1, sx: 1 - (j - 0.5) * 0.08 });
-    } else if (type === 'owl') {
+    } else if (q.hears && sprite(`${who}.huh`)) show(`${who}.huh`, y + 16, h, { flip: dir < 0, rot: Math.sin(v.time * 9) * 0.03 });
+    else if (type === 'owl') {
       const side = Math.abs(dir) > 0.6;
       const b = Math.sin(v.time * 2.4 + i) * 0.018; show(side ? 'owl.right' : up < 0 ? 'owl.back' : 'owl.front', y + 16, h, { flip: side && dir < 0, sy: 1 + b, sx: 1 - b });
     } else {

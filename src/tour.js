@@ -5,11 +5,13 @@ import { EW, EH, spot, drawEarth } from './render/earth.js';
 import { Screen, menuMusic, stopMenu, tell } from './base.js';
 import { Sparks, Fireworks } from './render/fx.js';
 import { text, panel, paragraph, INK, GOLD, CREAM, CORAL, TEAL, BODY } from './render/ui.js';
-import { fit, stamp } from './assets.js';
+import { fit, stamp, sprite } from './assets.js';
 import { play } from './audio/engine.js';
 import { save, store, money } from './save.js';
 import { raccoon } from './shop.js';
 import { check } from './feats.js';
+import { rays } from './render/sky.js';
+import { bloom, vignette, glow, glint, sheen, shine } from './render/glow.js';
 
 let pages = null;
 export async function loadTour() {
@@ -139,13 +141,14 @@ export class Tour extends Screen {
     drawEarth(g, lineAt(run && !run.over ? run.i : (t * 0.7) % 25), t);
     CITIES.forEach((c, i) => { const [x, y] = spot(c); dot(g, x, y, i < at ? GOLD : CREAM, i === at ? 17 + Math.sin(t * 6) * 4 : 11); });
     g.restore();
-    g.strokeStyle = INK; g.lineWidth = 7; g.beginPath(); g.roundRect(16, top, 688, EH * z, 22); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 13; g.beginPath(); g.roundRect(16, top, 688, EH * z, 22); g.stroke(); { const l = g.createLinearGradient(0, top, 0, top + EH * z); l.addColorStop(0, '#ffe9a8'); l.addColorStop(0.5, '#d9982f'); l.addColorStop(1, '#8a5a1e'); g.strokeStyle = l; g.lineWidth = 6; g.stroke(); }
+    vignette(g, 20, top + 4, 680, EH * z - 8, 0.4);
     const y0 = top + EH * z + 46, n = Object.keys(save.sou).length;
     text(g, best ? `Best night: ${best} of 24` : 'Ten seconds each. Three lives. One night.', 360, y0, 32, { color: best ? GOLD : CREAM, stroke: 8, max: 660 });
     CITIES.forEach((c, i) => {
       const x = 72 + (i % 6) * 115, y = y0 + 84 + Math.floor(i / 6) * (112 + dy / 3), got = save.sou[i];
       g.fillStyle = got ? 'rgba(255,201,77,.2)' : 'rgba(255,243,214,.07)'; g.beginPath(); g.roundRect(x - 52, y - 50, 104, 100, 18); g.fill();
-      if (got) fit(g, `sou.${i}`, x, y - 10, 74, 68); else text(g, '?', x, y - 10, 46, { color: 'rgba(255,243,214,.25)' });
+      if (got) { glow(g, '255,200,100', x, y - 10, 54, 0.6); fit(g, `sou.${i}`, x, y - 10 + Math.sin(t * 1.8 + i) * 2, 74, 68); sheen(g, x - 52, y - 50, 104, 100, 18, (t * 0.5 - i * 0.07) % 3, 0.35); } else text(g, '?', x, y - 10, 46, { color: 'rgba(255,243,214,.25)' });
       text(g, c.name, x, y + 36, 16, { font: BODY, weight: 600, color: got ? CREAM : 'rgba(255,243,214,.45)', max: 98 });
     });
     if (n) text(g, `${n}/24 souvenirs`, 690, y0 + 2 - 42 - EH * z + 24, 20, { align: 'right', stroke: 6, color: GOLD });
@@ -171,6 +174,12 @@ export class Tour extends Screen {
     text(g, '23:59:50', 360, H - 140, 36, { color: CORAL });
     hearts(g, 360, H - 82, run.lives, 40);
     g.restore();
+    // a postcard from there falls onto the map
+    const s = sprite(`city.${i}`), p = clamp((this.t - 1.05) / 0.3);
+    if (s && p) {
+      const w = 470, h = (w * s.h) / s.w, z2 = 1.7 - 0.7 * p * (2 - p); g.save(); g.globalAlpha = p; g.translate(360, 90 + h / 2 + (H - 1280) / 4); g.rotate(-0.05 + Math.sin(t) * 0.006); g.scale(z2, z2);
+      g.fillStyle = 'rgba(5,8,26,.45)'; g.fillRect(-w / 2 - 6, -h / 2 + 2, w + 28, h + 30); g.fillStyle = '#fbf1d8'; g.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28); g.drawImage(s.img, -w / 2, -h / 2, w, h); sheen(g, -w / 2, -h / 2, w, h, 2, (this.t - 1.3) / 0.8, 0.5); g.restore();
+    }
   }
 
   pick(g, H, t) {
@@ -182,8 +191,8 @@ export class Tour extends Screen {
     text(g, 'HAPPY NEW YEAR,', 360, 60, 34, { color: CREAM, stroke: 9, max: 470 });
     text(g, `${c.name.toUpperCase()}!`, 360, 126 + dy * 0.3, 74, { color: GOLD, stroke: 18, max: 640 });
     const gl = g.createRadialGradient(360, 300 + dy, 10, 360, 300 + dy, 210); gl.addColorStop(0, 'rgba(255,200,90,.6)'); gl.addColorStop(1, 'rgba(255,200,90,0)');
-    g.fillStyle = gl; g.fillRect(150, 90 + dy, 420, 420);
-    fit(g, `sou.${i}`, 360, 292 + dy + Math.sin(t * 2.2) * 5, 210, 210, { scale: k, rot: Math.sin(t * 1.6) * 0.05 });
+    rays(g, 360, 300 + dy, 420, t, 0.7 * k); g.fillStyle = gl; g.fillRect(150, 90 + dy, 420, 420);
+    { const yy = 292 + dy + Math.sin(t * 2.2) * 5, o = { scale: k, rot: Math.sin(t * 1.6) * 0.05 }; fit(g, `sou.${i}`, 360, yy, 210, 210, o); shine(g, `sou.${i}`, 360, yy, 210, 210, (this.t * 0.6 - 0.4) % 2, o); for (let j = 0; j < 5; j++) glint(g, 360 + Math.cos(j * 1.9) * 106, yy + Math.sin(j * 1.9) * 88, 26, Math.sin(t * 1.8 + j * 1.4) * 3 - 1.8, t * 0.4); }
     text(g, c.loot, 360, 426 + dy, 34, { stroke: 9, max: 640 });
     text(g, `+${money(cashOf(i, mask))}`, 360, 470 + dy, 32, { color: GOLD, stroke: 8 });
     if (mask === 7) { g.save(); g.translate(600, 214 + dy); g.rotate(0.14); text(g, 'CLEAN SWEEP', 0, 0, 30, { color: TEAL, stroke: 9 }); text(g, '+3s of film', 0, 32, 23, { stroke: 7 }); g.restore(); }
@@ -203,13 +212,28 @@ export class Tour extends Screen {
     if (this.taken && !on) g.globalAlpha = 1 - clamp(this.takenT / 0.25);
     if (on && this.takenT > 0.5) g.globalAlpha = 1 - clamp((this.takenT - 0.5) / 0.25);
     const { w, h } = c, wide = w > h, n = count(save.tour, c.id) - (on ? 1 : 0);
+    // it flies in face down and turns over on the way
+    const f = clamp((e - 0.45) / 0.55), side = Math.cos(f * Math.PI);
+    g.scale(Math.max(0.02, Math.abs(side)), 1);
+    if (side > 0) { this.back(g, w, h); g.restore(); return; }
+    if (on) glow(g, '255,205,100', 0, 0, h * 0.95, 0.9);
     panel(g, -w / 2, -h / 2, w, h, 24, CREAM, on ? GOLD : INK, on ? 11 : 7);
-    g.fillStyle = '#26345e'; g.beginPath(); g.roundRect(-w / 2 + 12, -h / 2 + 12, w - 24, wide ? 104 : 158, 16); g.fill();
+    const pic = wide ? 104 : 158, py = -h / 2 + 12, q2 = g.createRadialGradient(0, py + pic / 2, 6, 0, py + pic / 2, w * 0.62); q2.addColorStop(0, '#54699f'); q2.addColorStop(1, '#1b2650');
+    g.fillStyle = q2; g.beginPath(); g.roundRect(-w / 2 + 12, py, w - 24, pic, 16); g.fill(); g.strokeStyle = '#e0a13a'; g.lineWidth = 3; g.stroke();
+    g.save(); g.clip(); rays(g, 0, py + pic / 2, w * 0.7, t + c.i, 0.5); g.restore();
     fit(g, `perk.${c.id}`, 0, -h / 2 + (wide ? 64 : 91), wide ? 170 : 150, wide ? 98 : 132, { rot: Math.sin(t * 1.9 + c.i) * 0.06 });
     if (n) text(g, `\u00d7${n + 1}`, w / 2 - 42, -h / 2 + (wide ? 96 : 146), 26, { color: GOLD, stroke: 8 });
     text(g, c.name, 0, wide ? 24 : 38, wide ? 29 : 27, { color: CORAL, max: w - 26 });
     paragraph(g, c.text, 0, wide ? 58 : 78, w - 30, wide ? 21 : 22, { color: '#5b4636' });
+    sheen(g, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 21, (this.t * 0.8 - 0.9 - c.i * 0.18) % 3, 0.55);
     g.restore();
+  }
+  back(g, w, h) {
+    panel(g, -w / 2, -h / 2, w, h, 24, '#1d2a5c', INK, 7);
+    if (sprite('card.back')) { g.save(); g.beginPath(); g.roundRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 20); g.clip(); const s = sprite('card.back'), k = Math.max(w / s.w, h / s.h); g.drawImage(s.img, (-s.w * k) / 2, (-s.h * k) / 2, s.w * k, s.h * k); g.restore(); return; }
+    g.strokeStyle = '#e0a13a'; g.lineWidth = 4; g.beginPath(); g.roundRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28, 16); g.stroke();
+    g.fillStyle = 'rgba(255,201,77,.16)'; for (let y = -h / 2 + 34; y < h / 2 - 20; y += 26) for (let x = -w / 2 + 34 + (Math.round(y / 26) % 2 ? 13 : 0); x < w / 2 - 20; x += 26) { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.fill(); }
+    g.fillStyle = '#1d2a5c'; g.beginPath(); g.arc(0, 0, 56, 0, 7); g.fill(); g.strokeStyle = '#ffc94d'; g.lineWidth = 5; g.stroke(); fit(g, 'raccoon.cheer', 0, 0, 84, 84);
   }
 
   // hearts and everything picked so far
@@ -226,6 +250,7 @@ export class Tour extends Screen {
     g.fillStyle = 'rgba(8,11,36,.66)'; g.fillRect(-20, -20, 760, H + 40);
     this.sky.draw(g, 720, H);
     text(g, all ? 'WHAT A NIGHT!' : `CAUGHT IN ${c.name.toUpperCase()}`, 360, 74, 56, { color: all ? GOLD : CORAL, stroke: 15, max: 660 });
+    rays(g, 360, 218 + dy, 520, t, all ? 0.7 : 0.35); glow(g, '255,190,80', 360, 218 + dy, 300, 0.5);
     text(g, String(n), 360, 218 + dy, 190, { color: GOLD, stroke: 34 });
     text(g, `of 24 midnights stolen`, 360, 336 + dy, 38, { stroke: 10 });
     text(g, run.record && run.i ? 'NEW BEST!' : `Best night: ${save.tourBest || 0}`, 360, 388 + dy, 30, { color: run.record && run.i ? TEAL : '#a9c3e6', stroke: 8 });

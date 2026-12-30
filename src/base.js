@@ -2,6 +2,7 @@
 import { drawCity } from './render/sky.js';
 import { Buttons, CREAM } from './render/ui.js';
 import { sprite } from './assets.js';
+import { glow, vignette, quality } from './render/glow.js';
 import { play, Band } from './audio/engine.js';
 import { save } from './save.js';
 
@@ -29,6 +30,12 @@ export class Screen {
 
 export function drawHideout(g, w, h, dim) {
   if (sprite('calendar-bg')) drawCity(g, w, h, 0.25, 'calendar-bg'); else drawCity(g, w, h, dim);
+  if (!quality.low) { // dust that floats in the lamplight
+    const t = performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) { const a = Math.sin(i * 91.7) * 43758.5, r = a - Math.floor(a), y = h - ((t * (9 + r * 16) + i * 71) % (h + 60)) + 30, x = r * w + Math.sin(t * 0.5 + i) * 26; glow(g, '255,205,130', x, y, 3 + r * 7, 0.35 + 0.3 * Math.sin(t * 1.3 + i * 2)); }
+    g.restore();
+  }
+  vignette(g, -20, -20, w + 40, h + 40, 0.5);
 }
 
 // the clipboard is often closed inside a game frame; this old way still works there

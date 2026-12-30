@@ -353,7 +353,7 @@ export class Play {
     if (this.phase === 'plan') this.guide(g, s, time);
     if (this.talk && this.phase !== 'card') { const k = this.talk, o = k.who === 'me' ? s : k.who === 'pip' ? s.p : s.g[k.who]; if (o) bubble(g, k.str, o.x, o.y - 66, Math.min(k.t, (k.long - k.t) * 1.4), { loud: k.loud }); }
     g.restore();
-    bloom(g, 0.55);
+    bloom(g, 0.4);
     g.save(); g.translate(0, this.top); g.beginPath(); g.rect(0, 0, W, H); g.clip();
     vignette(g, -20, -20, W + 40, H + 40, 0.42);
     const low = this.phase === 'plan' && s.n > 420 ? (s.n - 420) / 180 : 0;
@@ -379,7 +379,7 @@ export class Play {
     if (this.phase === 'away') {
       const k = Math.min(1, Math.max(0, this.t - 0.12) / 0.3);
       if (k) { g.save(); g.globalAlpha = k; rays(g, 360, this.top + 660, 620, time, 0.5); glow(g, '255,205,110', 360, this.top + 660, 330, 0.6); g.restore(); }
-      if (k && L.duo) stamp(g, 'ferret.cheer', 540, this.top + 806 - Math.abs(Math.sin(this.t * 9 + 1)) * 20, 220 * k * (2 - k));
+      if (k && L.duo) stamp(g, sprite('ferret.thumb') ? 'ferret.thumb' : 'ferret.cheer', 540, this.top + 806 - Math.abs(Math.sin(this.t * 9 + 1)) * 20, 220 * k * (2 - k));
       if (k) raccoon(g, 'cheer', L.duo ? 290 : 360, this.top + 800 - Math.abs(Math.sin(this.t * 9)) * 16, 300 * k * (2 - k));
       this.shout(g, 'GOT AWAY!', GOLD);
     }

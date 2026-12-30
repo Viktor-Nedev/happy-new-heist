@@ -145,3 +145,11 @@ export function pill(g, str, x, y, size = 25, { fill = 'rgba(20,27,52,.92)', col
   lines.forEach((l, i) => text(g, l, x, y + (i - (lines.length - 1) / 2) * size * 1.22 + 1, size, { font: BODY, weight: 600, color }));
   g.restore();
 }
+
+// the coloured strip along the top of a card
+export function ribbon(g, x, y, w, h, r, color = CORAL, line = '#e0a13a') {
+  const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, mix(color, '#ffffff', 0.2)); q.addColorStop(1, mix(color, '#5a1020', 0.16));
+  g.fillStyle = q; g.beginPath(); g.roundRect(x, y, w, h, [r, r, 0, 0]); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.roundRect(x + 6, y + 5, w - 12, h * 0.34, [Math.max(3, r - 6), Math.max(3, r - 6), 8, 8]); g.fill();
+  g.fillStyle = line; g.fillRect(x, y + h - 1, w, 4);
+}

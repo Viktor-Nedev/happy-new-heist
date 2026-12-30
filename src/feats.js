@@ -3,7 +3,7 @@ import { LEVELS } from './levels.js';
 import { HATS } from './shop.js';
 import { save, store, stars, allStars, total, money, streak, STARS } from './save.js';
 import { text, panel, INK, GOLD, CREAM, CORAL, BODY } from './render/ui.js';
-import { fit } from './assets.js';
+import { fit, sprite } from './assets.js';
 import { play } from './audio/engine.js';
 
 // how this heist was done, counted from its recorded steps
@@ -64,6 +64,7 @@ export const RANKS = [
   ['Master of Boxes', 62, 40000], ['Museum\u2019s Worst Fear', 85, 120000], ['International Nuisance', 112, 300000], ['Legend of Midnight', 145, 1000000], ['Thief of the Century', 185, 3000000],
 ].map(([name, need, pay], i) => ({ i, name, need, pay }));
 export const points = () => allStars() + n(save.live) + n(save.fast) + 2 * n(save.feats) + (save.tourBest || 0);
+export const badge = (r) => (sprite(`rank.${r.i}`) ? `rank.${r.i}` : 'dev.trophy');
 export const rank = () => RANKS.filter((r) => points() >= r.need).pop();
 
 // ------------------------------------------------------------------ good news slides in from above
@@ -74,7 +75,7 @@ export function check(ctx = {}, quiet = false) {
   let some = 0;
   for (const f of FEATS) if (!save.feats[f.id] && f.ok(ctx)) { save.feats[f.id] = 1; some++; if (!quiet) news.push({ t: 0, icon: f.icon, head: 'ACHIEVEMENT', name: f.name, sub: f.what }); }
   const r = rank();
-  while (save.rank < r.i) { save.rank++; const q = RANKS[save.rank]; save.bonus += q.pay; if (!quiet) news.push({ t: 0, icon: 'dev.trophy', head: 'NEW RANK', name: q.name, sub: `+${money(q.pay)} for hats`, big: true }); }
+  while (save.rank < r.i) { save.rank++; const q = RANKS[save.rank]; save.bonus += q.pay; if (!quiet) news.push({ t: 0, icon: badge(q), head: 'NEW RANK', name: q.name, sub: `+${money(q.pay)} for hats`, big: true }); }
   if (quiet && some) news.push({ t: 0, icon: 'dev.trophy', head: rank().name.toUpperCase(), name: `${some} feats already earned`, sub: 'See them all in the hideout' });
   store();
 }

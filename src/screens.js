@@ -2,9 +2,9 @@
 import { LEVELS, WORLDS } from './levels.js';
 import { drawCity, rays, crowd, placeOf } from './render/sky.js';
 import { hero } from './render/puppet.js';
-import { bloom, vignette, glow, glint, shine, layer } from './render/glow.js';
+import { bloom, vignette, glow, glint, shine, sheen } from './render/glow.js';
 import { Snow, Sparks, Fireworks } from './render/fx.js';
-import { pointer, text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
+import { pointer, ribbon, text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
 import { sprite, fit, stamp } from './assets.js';
 import { play, setMuffle } from './audio/engine.js';
 import { Screen, menuMusic, stopMenu, drawHideout, tell } from './base.js';
@@ -173,25 +173,29 @@ export class Years extends Screen {
     for (const c of this.cells) {
       const e = (1 - (1 - Math.min(1, Math.max(0, this.t * 3.4 - c.i * 0.12))) ** 3) * c.k, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
       const mask = save.loot[c.l.id] || 0, cur = c.l === now && c.open && !mask;
-      g.save(); g.translate(c.x + wob, c.y); g.scale(e * (cur ? 1 + Math.sin(t * 4) * 0.02 : 1), e);
+      g.save(); g.translate(c.x + wob, c.y); if (cur) glow(g, '255,205,100', 0, 0, c.wide ? 400 : 175, 0.75 + Math.sin(t * 4) * 0.2, c.wide ? 130 : 175);
+      const turn = Math.min(1, e / c.k); g.scale(Math.sin(turn * Math.PI / 2) * c.k * (cur ? 1 + Math.sin(t * 4) * 0.02 : 1), c.k * (0.8 + 0.2 * turn));
       if (c.wide) this.wide(g, c, mask, cur); else this.page(g, c, mask, cur);
       g.restore();
     }
     this.ui.draw(g, t);
   }
   page(g, c, mask, cur) {
-    panel(g, -98, -104, 196, 204, 20, c.open ? CREAM : '#8fa0bd', cur ? GOLD : INK, cur ? 9 : 6);
-    g.fillStyle = c.open ? CORAL : '#5d6f92'; g.beginPath(); g.roundRect(-94, -100, 188, 42, [17, 17, 0, 0]); g.fill();
+    const full = stars(mask) > 2, t = this.app.time;
+    panel(g, -98, -104, 196, 204, 20, c.open ? (full ? '#fff0c4' : CREAM) : '#8fa0bd', cur ? GOLD : full ? '#c98a2c' : INK, cur ? 9 : 6);
+    ribbon(g, -94, -100, 188, 42, 17, c.open ? CORAL : '#5d6f92', c.open ? '#e0a13a' : '#4a5a7c');
     const day = !c.l.year;
     text(g, day ? c.l.date[1] : c.l.date[0], 0, -78, 23);
     g.fillStyle = INK; for (const x of [-52, 52]) { g.beginPath(); g.roundRect(x - 5, -114, 10, 24, 5); g.fill(); }
     text(g, day ? c.l.date[0] : c.l.date[1], 0, -28, day ? 42 : 48, { max: 172, color: c.open ? INK : '#4a5a7c' });
     if (!c.open) return fit(g, 'ui.lock', 0, 42, 66, 66);
-    if (mask & 4) fit(g, `loot.${c.l.id}`, 0, 27, 66, 62);
+    if (mask & 4) { glow(g, '255,190,80', 0, 27, 58, 0.55); fit(g, `loot.${c.l.id}`, 0, 27, 66, 62); }
     else text(g, '?', 0, 28, 58, { color: '#c9a877' });
     for (let i = 0; i < 3; i++) fit(g, i < stars(mask) ? 'ui.star' : 'ui.star_empty', -42 + i * 42, 76, 34, 34);
     if (save.live[c.l.id]) medal(g, 'live', -72, 22, 13);
     if (save.fast[c.l.id]) medal(g, 'fast', 72, 22, 13);
+    // everything was stolen here: the page shines
+    if (full) sheen(g, -96, -102, 192, 200, 18, (t * 0.55 - c.i * 0.09) % 2.6, 0.6);
   }
   wide(g, c, mask, cur) {
     panel(g, -326, -66, 652, 132, 24, c.open ? CREAM : '#8fa0bd', cur ? GOLD : INK, cur ? 9 : 6);
@@ -368,9 +372,10 @@ export class Daily extends Screen {
     text(g, 'HEIST OF THE DAY', 360, 60, 44, { color: GOLD, stroke: 12, max: 470 });
     if (!d) { text(g, 'Come back when you are online', 360, H / 2, 32, { font: BODY, weight: 600 }); this.ui.draw(g, t); return; }
     const e = 1 - (1 - Math.min(1, this.t / 0.4)) ** 3, res = save.daily[d.day];
+    rays(g, 360, 330 + dy, 620, t, 0.3 * e);
     g.save(); g.translate(360, 330 + dy); g.scale(e, e);
     panel(g, -270, -200, 540, 400, 30);
-    g.fillStyle = CORAL; g.beginPath(); g.roundRect(-266, -196, 532, 78, [26, 26, 0, 0]); g.fill();
+    ribbon(g, -266, -196, 532, 78, 26);
     text(g, d.weekday.toUpperCase(), 0, -154, 44, { stroke: 10 });
     g.fillStyle = INK; for (const x of [-170, 170]) { g.beginPath(); g.roundRect(x - 8, -216, 16, 40, 8); g.fill(); }
     text(g, d.date[0], -112, -46, 76, { color: INK, max: 250 });
@@ -379,7 +384,7 @@ export class Daily extends Screen {
     const gl = g.createRadialGradient(134, 6, 10, 134, 6, 130);
     gl.addColorStop(0, 'rgba(255,190,60,.7)'); gl.addColorStop(1, 'rgba(255,190,60,0)');
     g.fillStyle = gl; g.fillRect(4, -118, 260, 250);
-    fit(g, d.prize, 134, 2 + Math.sin(t * 2.4) * 5, 170, 170, { rot: Math.sin(t * 1.7) * 0.05 });
+    { const py = 2 + Math.sin(t * 2.4) * 5, o = { rot: Math.sin(t * 1.7) * 0.05 }; fit(g, d.prize, 134, py, 170, 170, o); shine(g, d.prize, 134, py, 170, 170, (t * 0.6) % 2.4, o); for (let i = 0; i < 3; i++) glint(g, 134 + Math.cos(i * 2.1 + 1) * 74, py + Math.sin(i * 2.1 + 1) * 58, 20, Math.sin(t * 1.7 + i * 2) * 3 - 1.9, t * 0.4); }
     text(g, d.loot, 134, 106, 28, { color: INK, max: 240 });
     if (res) { for (let i = 0; i < 3; i++) fit(g, i < stars(res.loot) ? 'ui.star' : 'ui.star_empty', -196 + i * 58, 144, 52, 52); text(g, `${((600 - res.steps) / 60).toFixed(1)}s left`, 104, 152, 34, { color: CORAL }); }
     else text(g, d.tip, 0, 156, 25, { font: BODY, weight: 600, color: '#5b4636', max: 490 });
@@ -455,13 +460,20 @@ export class Shop extends Screen {
     text(g, 'HATS', 360, 60, 52, { color: GOLD, stroke: 13 });
     text(g, 'TO SPEND', 580, mid - 34, 24, { color: GOLD, stroke: 7 });
     text(g, money(wallet()), 580, mid + 4, 38, { stroke: 10, max: 240 });
-    const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6;
+    const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6, foot = mid + 92;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [x0, lean] of [[190, 1], [530, -1]]) { const x = 360 + Math.sin(t * 0.8 + lean) * 16, l = g.createLinearGradient(x0, mid - 260, x, foot); l.addColorStop(0, 'rgba(255,226,160,.34)'); l.addColorStop(1, 'rgba(255,214,130,.04)'); g.fillStyle = l; g.beginPath(); g.moveTo(x0 - 14, mid - 270); g.lineTo(x0 + 14, mid - 270); g.lineTo(x + 108, foot); g.lineTo(x - 108, foot); g.fill(); }
+    glow(g, '255,200,110', 360, foot - 90, 210, 0.5); g.restore();
+    for (const [dy, w, h, a, b] of [[16, 150, 32, '#7a4a22', '#4c2b12'], [2, 140, 29, '#f0b64c', '#b9762b'], [-3, 126, 24, '#d8504a', '#a93d35']]) { const q = g.createLinearGradient(360 - w, 0, 360 + w, 0); q.addColorStop(0, b); q.addColorStop(0.45, a); q.addColorStop(1, b); g.fillStyle = q; g.beginPath(); g.ellipse(360, foot + dy, w, h, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + t * 0.4; if (Math.sin(a) > -0.2) glow(g, '255,236,170', 360 + Math.cos(a) * 134, foot + 6 + Math.sin(a) * 28, 13, (i + Math.floor(t * 3)) % 2 ? 1 : 0.35); }
     raccoon(g, 'run_d0', 360, mid + 92 - bob, s);
     for (const c of this.cells) {
       const own = save.hats.includes(c.i), on = save.hat === c.i, rich = own || wallet() >= c.h.price, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
       g.save(); g.translate(c.x + wob, c.y);
       panel(g, -102, -84, 204, 168, 20, own ? CREAM : rich ? '#ffe3a3' : '#8fa0bd', on ? GOLD : INK, on ? 9 : 6);
-      fit(g, hatSprite(c.i), 0, -20, 130, 92, { alpha: rich ? 1 : 0.55 });
+      if (on) glow(g, '255,200,90', 0, -20, 92, 0.6);
+      fit(g, hatSprite(c.i), 0, -20 - (on ? Math.abs(Math.sin(t * 3)) * 5 : 0), 130, 92, { alpha: rich ? 1 : 0.55, rot: on ? Math.sin(t * 2) * 0.06 : 0 });
+      if (own) sheen(g, -100, -82, 200, 164, 18, (t * 0.5 - c.i * 0.13) % 3.2, 0.45);
       text(g, own ? c.h.name : money(c.h.price), 0, 54, own ? 22 : 28, { color: INK, max: 184 });
       g.restore();
     }
@@ -521,7 +533,7 @@ export class Ending extends Screen {
     drawCity(g, 720, H, sprite('ending') ? 0 : 0.25, sprite('ending') ? 'ending' : 'title-bg');
     this.sky.draw(g, 720, H);
     if (!sprite('ending')) { fit(g, 'loot.2026', 360, H * 0.56, 300, 300, { rot: Math.sin(t) * 0.04 }); stamp(g, 'raccoon', 360, H * 0.8, 230); }
-    this.snow.draw(g, 720, H, t);
+    this.snow.draw(g, 720, H, t); bloom(g, 0.35); vignette(g, -20, -20, 760, H + 40, 0.4);
     const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6));
     text(g, '2027 CANCELLED', 360, 110, 74, { color: GOLD, stroke: 20, max: 660, alpha: a(0.3) });
     g.save(); g.globalAlpha = a(1.3);
@@ -560,7 +572,8 @@ export class Finale extends Screen {
     drawCity(g, 720, H, 0, art ? 'ending-2' : 'title-bg');
     this.sky.draw(g, 720, H);
     if (!art) { fit(g, 'loot.2026', 360, H * 0.46, 240, 240, { rot: Math.sin(t) * 0.04 }); raccoon(g, 'cheer', 300, H * 0.76, 260); stamp(g, 'ferret.cheer', 500, H * 0.76, 190); }
-    this.snow.draw(g, 720, H, t); this.fx.draw(g);
+    if (!art) crowd(g, 720, H, t, Math.min(0.55, this.t * 0.6), 0.8);
+    this.snow.draw(g, 720, H, t); this.fx.draw(g); bloom(g, 0.4); vignette(g, -20, -20, 760, H + 40, 0.35);
     const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6));
     text(g, 'HAPPY NEW YEAR', 360, 78, 80, { color: GOLD, stroke: 22, max: 670, alpha: a(0.2) });
     text(g, '2027', 360, 166, 104, { color: CORAL, stroke: 26, alpha: a(0.9) });
@@ -589,7 +602,7 @@ export class Epilogue extends Screen {
     drawCity(g, 720, H, art ? 0 : 0.25, art ? 'ending-3' : 'title-bg');
     this.sky.draw(g, 720, H);
     if (!art) { fit(g, 'loot.last', 360, H * 0.53, 250, 250, { rot: Math.sin(t * 1.2) * 0.06 }); raccoon(g, 'cheer', 250, H * 0.8, 270); stamp(g, 'ferret.cheer', 480, H * 0.8, 200); }
-    this.snow.draw(g, 720, H, t);
+    this.snow.draw(g, 720, H, t); bloom(g, 0.35); vignette(g, -20, -20, 760, H + 40, 0.4);
     const a = (s) => Math.max(0, Math.min(1, (this.t - s) / 0.6)), left = Math.max(0, 10 - this.t * 1.4);
     text(g, 'TEN SECONDS MISSING', 360, 84, 62, { color: GOLD, stroke: 17, max: 670, alpha: a(0.2) });
     text(g, `23:59:${left > 0 ? (60 - left).toFixed(1).padStart(4, '0') : '50.0'}`, 360, 160, 50, { color: CORAL, stroke: 13, alpha: a(0.7) });

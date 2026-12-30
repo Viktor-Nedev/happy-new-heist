@@ -78,6 +78,26 @@ PLAN = {
     'props-roof': props('roof'),
     'floor-roof': dict(floor='floor.roof'),
     'ending-3': dict(full='ending-3', px=1700),
+    # light, story and everything that hangs on the walls
+    'fireworks': dict(light=(4, 3), cells=[f'boom.{i}' for i in range(12)], px=420),
+    'fx': dict(light=(4, 3), cells=[f'fx.{i}' for i in range(12)], px=256, white=True),
+    'comic-1': dict(panels=(2, 2), cells=[f'comic-1.{i}' for i in range(4)], px=1150),
+    'comic-2': dict(panels=(2, 2), cells=[f'comic-2.{i}' for i in range(4)], px=1150),
+    'comic-3': dict(panels=(2, 2), cells=[f'comic-3.{i}' for i in range(4)], px=1150),
+    'places-1': dict(panels=(2, 3), cells=['place.' + c for c in 'bakery museum tower police factory bank'.split()], px=700),
+    'places-2': dict(panels=(2, 2), cells=['place.' + c for c in 'ice carnival roof greenwich'.split()], px=700),
+    'cities-1': dict(panels=(4, 3), cells=[f'city.{i}' for i in range(12)], px=560),
+    'cities-2': dict(panels=(4, 3), cells=[f'city.{i}' for i in range(12, 24)], px=560),
+    'buttons': dict(grid=(2, 4), cells=['btn.' + c for c in 'coral gold teal cream slate navy wood ice'.split()], px=620),
+    'raccoon-acts': dict(grid=(4, 2), cells=['bare.' + c for c in 'tiptoe look lift dive slide dance_a dance_b sweat'.split()], px=260, body=True, rim=6, like='bare.run_d0'),
+    'ferret-acts': dict(grid=(4, 2), cells=['ferret.' + c for c in 'tiptoe look lift dive slide dance_a dance_b thumb'.split()], px=230, body=True, rim=6, like='ferret.run_d0'),
+    'guards-acts': dict(grid=(4, 2), cells='bulldog.huh goose.huh owl.huh nutcracker.huh bulldog.sky goose.sky owl.nap nutcracker.sky'.split(), px=290, own=True),
+    'decor-1': dict(grid=(4, 3), cells=[f'decor.{i}' for i in range(12)], px=230),
+    'decor-2': dict(grid=(4, 3), cells=[f'decor.{i}' for i in range(12, 24)], px=230),
+    'decals': dict(grid=(4, 3), cells=[f'decal.{i}' for i in range(12)], px=300),
+    'crowd': dict(grid=(1, 2), cells=['crowd.0', 'crowd.1'], px=1300, strip=True),
+    'panels': dict(grid=(3, 2), cells='card.back sign.wood ring.brass corner.gold paper.old sign.ribbon'.split(), px=560),
+    'ranks': dict(grid=(5, 2), cells=[f'rank.{i}' for i in range(10)], px=240),
 }
 
 
@@ -145,6 +165,60 @@ def split(sheet, cols, rows):
         ys, xs = np.nonzero(cell[..., 3] > 20)
         out.append(Image.fromarray(cell[max(0, ys.min() - 2):ys.max() + 3, max(0, xs.min() - 2):xs.max() + 3], 'RGBA'))
     return out, warn
+
+
+def lights(img, cols, rows, white):
+    """Glowing things on black: how bright a pixel is says how solid it is. Equal cells, nothing to key out."""
+    a = np.asarray(img.convert('RGB')).astype(np.float32)
+    h, w = a.shape[:2]
+    out = []
+    for r in range(rows):
+        for c in range(cols):
+            q = a[round(r * h / rows):round((r + 1) * h / rows), round(c * w / cols):round((c + 1) * w / cols)]
+            floor = np.median(np.concatenate([q[:6].reshape(-1, 3), q[-6:].reshape(-1, 3), q[:, :6].reshape(-1, 3), q[:, -6:].reshape(-1, 3)]), 0).max() + 5
+            al = np.clip((q.max(2) - floor) / (255 - floor), 0, 1)
+            # a light that touches its neighbour's cell must fade out before the edge
+            y, x = np.mgrid[0:q.shape[0], 0:q.shape[1]]
+            edge = np.minimum.reduce([x, y, q.shape[1] - 1 - x, q.shape[0] - 1 - y]) / (min(q.shape[:2]) * 0.05)
+            al *= np.clip(edge, 0, 1)
+            rgb = np.full_like(q, 255) if white else np.clip(np.maximum(q - floor, 0) * (255 / (255 - floor)) / np.maximum(al, 1e-3)[..., None], 0, 255)
+            cell = Image.fromarray(np.dstack([rgb, al * 255]).astype(np.uint8), 'RGBA')
+            ys, xs = np.nonzero(al > 0.03)
+            if len(ys) < 80:
+                out.append(None)
+                continue
+            # the middle of an explosion has to stay in the middle of its picture
+            my, mx = (al.sum(1) * np.arange(al.shape[0])).sum() / al.sum(), (al.sum(0) * np.arange(al.shape[1])).sum() / al.sum()
+            m = int(max(my - ys.min(), ys.max() - my, mx - xs.min(), xs.max() - mx)) + 3
+            box = Image.new('RGBA', (m * 2, m * 2))
+            box.paste(cell, (m - int(mx), m - int(my)))
+            out.append(box)
+    return out
+
+
+def pictures(img, cols, rows):
+    """Whole illustrations with purple gaps between them: every one is cut a little inside its own edge."""
+    a = np.asarray(img.convert('RGB')).astype(np.float32)
+    h, w = a.shape[:2]
+    gap = (np.abs(a - np.array([128, 0, 255])).max(2) < 75) | ((a[..., 2] - a[..., 1] > 110) & (a[..., 0] - a[..., 1] > 50) & (a[..., 2] > 150))
+    lab, n = ndimage.label(ndimage.binary_opening(~gap, iterations=3))
+    out, warn = [None] * (cols * rows), []
+    for i, b in enumerate(ndimage.find_objects(lab)):
+        bh, bw = b[0].stop - b[0].start, b[1].stop - b[1].start
+        if bh * bw < h * w / (cols * rows) * 0.25:
+            continue
+        r, c = int((b[0].start + b[0].stop) / 2 / h * rows), int((b[1].start + b[1].stop) / 2 / w * cols)
+        inside = lab[b] == i + 1
+        # rows and columns that belong to the picture almost everywhere
+        ys, xs = np.nonzero(inside.mean(1) > 0.93)[0], np.nonzero(inside.mean(0) > 0.93)[0]
+        if len(ys) < bh * 0.6 or len(xs) < bw * 0.6:
+            warn.append(f'picture {r * cols + c + 1} has no straight edges')
+            ys, xs = np.array([int(bh * 0.04), int(bh * 0.96)]), np.array([int(bw * 0.04), int(bw * 0.96)])
+        d = max(3, round(min(bw, bh) * 0.008))
+        if out[r * cols + c] is not None or bw > w / cols * 1.2 or bh > h / rows * 1.2:
+            warn.append(f'two pictures touch near {r * cols + c + 1}')
+        out[r * cols + c] = img.convert('RGB').crop((b[1].start + int(xs[0]) + d, b[0].start + int(ys[0]) + d, b[1].start + int(xs[-1]) - d, b[0].start + int(ys[-1]) - d))
+    return out, warn + [f'picture {k + 1} is missing' for k, p in enumerate(out) if p is None]
 
 
 def passing(img, hip):
@@ -225,6 +299,14 @@ def install(name):
         if q > 3:
             notes.append(f'the edges do not repeat cleanly (seam {q:.1f})')
         store(img, p['floor'], manifest)
+    elif 'light' in p or 'panels' in p:
+        cells = lights(img, *p['light'], p.get('white')) if 'light' in p else None
+        if cells is None:
+            cells, notes = pictures(img, *p['panels'])
+        for cell, label in zip(cells, p['cells']):
+            if cell is not None:
+                cell.thumbnail((p['px'], p['px']), Image.LANCZOS)
+                store(cell, label, manifest)
     elif 'one' in p:
         out, _ = cut(img, max_px=p['px'])
         store(out, p['one'], manifest)
@@ -235,6 +317,9 @@ def install(name):
         cells, warn = split(sheet, *p['grid'])
         notes += warn
         got = [c for c in cells if c]
+        if p.get('strip'):  # the row stands on a straight cut
+            cells = [c and c.crop((0, 0, c.width, int(c.height * 0.985))) for c in cells]
+        known = json.loads((OUT / 'manifest.json').read_text()) if p.get('like') or p.get('own') else {}
         if p.get('hip') and cells[0]:
             cells[1] = passing(cells[0], p['hip'])  # the generator drew the same step twice
         for k, how in p.get('swing', {}).items():
@@ -248,7 +333,10 @@ def install(name):
             cell = cell.resize((max(1, round(cell.width * k)), max(1, round(cell.height * k))), Image.LANCZOS)
             if p.get('rim'):
                 cell = rimmed(cell, p['rim'])
-            store(cell, label, manifest, **({'u': p.get('u') or round(body, 1)} if body else {}))
+            u = p.get('u') or (round(body, 1) if body else 0)
+            if p.get('own'):  # one pose each of four different guards: as tall as the pose they already have
+                u = cell.height * known[label.split('.')[0] + ('.front' if label.startswith('owl') else '.run_d0')]['u'] / known[label.split('.')[0] + ('.front' if label.startswith('owl') else '.run_d0')]['h']
+            store(cell, label, manifest, **({'u': round(u, 1)} if u else {}))
     return f"{'!!' if notes else 'ok'} {name:<14} {'; '.join(notes)}", manifest
 
 

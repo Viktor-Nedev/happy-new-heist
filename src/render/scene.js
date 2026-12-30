@@ -635,7 +635,7 @@ export class Scene {
       if (s.status !== 'gone' && !s.out) lamp('255,240,220', s.x, s.y - 16, 215, 0.8);
       if (s.p && !s.p.home && !s.p.safe) lamp('225,255,248', s.p.x, s.p.y - 12, 175, 0.8);
       for (const q of this.lanterns) lamp('255,176,96', q.x, q.y + 22, 150 * flick(q.p), 0.85);
-      for (const o of L.loots) if (!(s.loot & o.bit)) lamp('255,214,130', o.x, o.y - 10, o.kind === 'treasure' ? 150 : 88, 0.72);
+      for (const o of L.loots) if (!(s.loot & o.bit)) lamp('255,214,130', o.x, o.y - 10, o.kind === 'treasure' ? 150 : 88, 0.56);
       if (!s.key) for (const k of L.keys) lamp('255,214,130', k.x, k.y, 88, 0.72);
       for (const p of [...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes]) lamp('215,225,255', p.x, p.y, 78, 0.45);
       for (const u of L.covers) lamp('255,225,200', u.x, u.y - 10, 110, 0.6);

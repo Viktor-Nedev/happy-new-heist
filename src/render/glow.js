@@ -105,7 +105,7 @@ export function bloom(g, k = 0.5) {
   // squared twice: only what is really bright survives
   ga.globalCompositeOperation = 'multiply'; ga.drawImage(a, 0, 0); ga.drawImage(a, 0, 0);
   gb.drawImage(a, 0, 0, b.width, b.height);
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'screen';
   g.globalAlpha = k * 0.55; g.drawImage(a, 0, 0, src.width, src.height);
   g.globalAlpha = k * 0.75; g.drawImage(b, 0, 0, src.width, src.height);
   g.restore();

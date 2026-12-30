@@ -25,7 +25,7 @@ const canvas = document.getElementById('game');
 const g = canvas.getContext('2d', { alpha: false });
 
 export const app = {
-  g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0,
+  g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0, cap: 2,
   screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, comic: Comic, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue, build: Workshop, editor: Editor, challenge: Challenge, duel: Duel },
 
   // the picture closes around the last touch and opens again around `focus`, or around the middle
@@ -42,7 +42,7 @@ function resize() {
   app.H = Math.round(Math.max(1280, Math.min(1560, (720 * vh) / vw)));
   const css = Math.min(vw / app.W, vh / app.H);
   app.css = css;
-  app.k = Math.min(css * Math.min(devicePixelRatio || 1, 2), 2);
+  app.k = Math.min(css * Math.min(devicePixelRatio || 1, 2), app.cap);
   canvas.style.width = `${app.W * css}px`; canvas.style.height = `${app.H * css}px`;
   canvas.width = Math.round(app.W * app.k); canvas.height = Math.round(app.H * app.k);
   app.screen?.resize?.();
@@ -60,7 +60,7 @@ addEventListener('keydown', (e) => { if (e.repeat && e.code !== 'ArrowLeft') ret
 addEventListener('keyup', (e) => app.screen?.key?.(e.code, false));
 document.addEventListener('visibilitychange', () => hush(document.hidden));
 
-let last = 0, slow = 0;
+let last = 0, slow = 0, crawl = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
@@ -68,6 +68,8 @@ function frame(now) {
   tick(dt);
   // a phone that cannot keep up gets the same game with fewer lights
   if (!quality.low && dt > 0 && app.name) { slow = Math.max(0, slow + (dt > 0.027 && dt < 0.09 ? 1 : -0.7)); if (slow > 90) quality.low = true; }
+  // still under 25 pictures a second after that: from the next screen on a smaller canvas
+  if (quality.low && app.cap > 1 && dt > 0) { crawl = Math.max(0, crawl + (dt > 0.041 && dt < 0.1 ? 1 : -0.7)); if (crawl > 60) app.cap = 1; }
 }
 
 export function tick(dt) {
@@ -77,7 +79,8 @@ export function tick(dt) {
     if (app.fade >= 1) {
       const { name, args } = app.next;
       app.screen?.leave?.();
-      app.next = null;
+      app.next = null; app.screen = null;
+      if (app.k > app.cap) resize();
       app.screen = new app.screens[name](app, args);
       app.name = name; app.eye = app.screen.focus?.() || [360, app.H * 0.45];
     }

@@ -134,6 +134,9 @@ export class Tour extends Screen {
 
   home(g, H, t) {
     const dy = (H - 1280) / 4, z = 720 / EW, top = 172 + dy, run = save.tour, best = save.tourBest || 0;
+    // the night sky behind the map
+    { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#0a1030'); q.addColorStop(0.55, '#14265a'); q.addColorStop(1, '#0a1030'); g.fillStyle = q; g.fillRect(-20, -20, 760, H + 40); }
+    for (let k = 0; k < 46; k++) { const a = Math.sin(k * 12.9) * 43758.5, b = Math.sin(k * 78.2) * 12543.1, sx = (a - Math.floor(a)) * 720, sy = (b - Math.floor(b)) * H, on = Math.sin(t * (0.7 + (k % 5) * 0.23) + k * 2.1); glow(g, '205,222,255', sx, sy, 5, 0.55 + on * 0.3); if (k % 6 === 0) glint(g, sx, sy, 17, on, 0); }
     text(g, '24 MIDNIGHTS', 360, 60, 54, { color: GOLD, stroke: 13, max: 480 });
     text(g, 'Midnight comes 24 times a night. Steal all of them.', 360, 122, 26, { font: BODY, weight: 600, max: 660 });
     g.save(); g.beginPath(); g.roundRect(16, top, 688, EH * z, 22); g.clip(); g.translate(0, top); g.scale(z, z);

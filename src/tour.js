@@ -29,7 +29,9 @@ function close(run) {
   check();
 }
 // midnight stands on the edge of a time zone
-const lineAt = (i) => Math.max(-40, Math.min(EW, (((13 - i) * 15 + 187.5) / 360) * EW));
+// where midnight stands once `i` cities are done: on its meridian, but never west of the next city or east of the last one
+const LINE = Array.from({ length: 25 }, (_, i) => (i === 0 ? EW : i === 24 ? -40 : Math.max(CITIES[i].x + 10, Math.min(1644 - 66 * i, CITIES[i - 1].x - 14))));
+const lineAt = (i) => { const a = Math.max(0, Math.min(24, Math.floor(i))); return LINE[a] + (LINE[Math.min(24, a + 1)] - LINE[a]) * Math.max(0, Math.min(1, i - a)); };
 const ease = (q) => q * q * (3 - 2 * q), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 export class Tour extends Screen {
@@ -117,8 +119,15 @@ export class Tour extends Screen {
     g.fillStyle = '#0c1a3e'; g.fillRect(x - half - 9, -9, half * 2 + 18, EH + 400);
     // the world is round: behind New Zealand comes America again
     if (x + half > EW) { g.save(); g.translate(EW, 0); drawEarth(g, EW * 2, t); g.restore(); }
-    if (x - half < 0) { g.save(); g.translate(-EW, 0); drawEarth(g, 0, t); g.restore(); }
+    if (x - half < 0) {
+      g.save(); g.translate(-EW, 0); drawEarth(g, EW * 2, t); g.restore();
+      const far = g.createLinearGradient(-420, 0, 0, 0); far.addColorStop(0, 'rgba(255,170,70,.2)'); far.addColorStop(1, 'rgba(255,170,70,0)');
+      g.fillStyle = far; g.fillRect(-EW, 0, EW, EH);
+    }
     drawEarth(g, line, t);
+    // the south pole is only dark sea
+    const deep = g.createLinearGradient(0, EH - 170, 0, EH - 4); deep.addColorStop(0, 'rgba(12,26,62,0)'); deep.addColorStop(1, '#0c1a3e');
+    g.fillStyle = deep; g.fillRect(x - half - 9, EH - 170, half * 2 + 18, 175);
   }
 
   home(g, H, t) {
@@ -196,7 +205,7 @@ export class Tour extends Screen {
     const { w, h } = c, wide = w > h, n = count(save.tour, c.id) - (on ? 1 : 0);
     panel(g, -w / 2, -h / 2, w, h, 24, CREAM, on ? GOLD : INK, on ? 11 : 7);
     g.fillStyle = '#26345e'; g.beginPath(); g.roundRect(-w / 2 + 12, -h / 2 + 12, w - 24, wide ? 104 : 158, 16); g.fill();
-    fit(g, `perk.${c.id}`, 0, -h / 2 + (wide ? 64 : 91), wide ? 92 : 128, wide ? 92 : 128, { rot: Math.sin(t * 1.9 + c.i) * 0.06 });
+    fit(g, `perk.${c.id}`, 0, -h / 2 + (wide ? 64 : 91), wide ? 170 : 150, wide ? 98 : 132, { rot: Math.sin(t * 1.9 + c.i) * 0.06 });
     if (n) text(g, `\u00d7${n + 1}`, w / 2 - 42, -h / 2 + (wide ? 96 : 146), 26, { color: GOLD, stroke: 8 });
     text(g, c.name, 0, wide ? 24 : 38, wide ? 29 : 27, { color: CORAL, max: w - 26 });
     paragraph(g, c.text, 0, wide ? 58 : 78, w - 30, wide ? 21 : 22, { color: '#5b4636' });

@@ -14,6 +14,8 @@ export async function loadSprites(tick, total) {
     try { await img.decode(); sprites[name] = { ...m, img }; } catch { /* keep the stand-in */ }
     tick?.();
   }));
+  // the borrowed cap is the very same cap
+  if (sprites['dev.cap']) sprites['perk.cap'] = sprites['dev.cap'];
 }
 
 export const sprite = (name) => sprites[name] || null;

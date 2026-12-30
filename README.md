@@ -23,7 +23,7 @@ Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026. Then midni
 - **Twelve hats** to spend the loot on.
 - **Save the replay** as a video clip, with its music.
 
-![Two thieves in one bank, the tour of 24 midnights, the building site, the hideout and the morning paper](docs/screens.jpg)
+![Two thieves in one bank, the tour of 24 midnights, the samba in Rio, the building site and the morning paper](docs/screens.jpg)
 
 ## Controls
 

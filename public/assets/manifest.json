@@ -1150,5 +1150,524 @@
   "h": 272,
   "u": 250.9,
   "ax": 0.55
+ },
+ "ending-3": {
+  "file": "ending-3.webp",
+  "w": 956,
+  "h": 1700
+ },
+ "floor.roof": {
+  "file": "floor-roof.webp",
+  "w": 768,
+  "h": 768
+ },
+ "roof.0": {
+  "file": "roof-0.webp",
+  "w": 286,
+  "h": 300,
+  "ax": 0.503
+ },
+ "roof.1": {
+  "file": "roof-1.webp",
+  "w": 208,
+  "h": 300,
+  "ax": 0.499
+ },
+ "roof.2": {
+  "file": "roof-2.webp",
+  "w": 270,
+  "h": 300,
+  "ax": 0.51
+ },
+ "roof.3": {
+  "file": "roof-3.webp",
+  "w": 142,
+  "h": 300,
+  "ax": 0.498
+ },
+ "roof.4": {
+  "file": "roof-4.webp",
+  "w": 212,
+  "h": 300,
+  "ax": 0.527
+ },
+ "roof.5": {
+  "file": "roof-5.webp",
+  "w": 300,
+  "h": 223,
+  "ax": 0.483
+ },
+ "roof.6": {
+  "file": "roof-6.webp",
+  "w": 300,
+  "h": 240,
+  "ax": 0.499
+ },
+ "roof.7": {
+  "file": "roof-7.webp",
+  "w": 225,
+  "h": 300,
+  "ax": 0.522
+ },
+ "floor.carnival": {
+  "file": "floor-carnival.webp",
+  "w": 768,
+  "h": 768
+ },
+ "carnival.0": {
+  "file": "carnival-0.webp",
+  "w": 300,
+  "h": 274,
+  "ax": 0.496
+ },
+ "carnival.1": {
+  "file": "carnival-1.webp",
+  "w": 260,
+  "h": 300,
+  "ax": 0.515
+ },
+ "carnival.2": {
+  "file": "carnival-2.webp",
+  "w": 167,
+  "h": 300,
+  "ax": 0.51
+ },
+ "carnival.3": {
+  "file": "carnival-3.webp",
+  "w": 230,
+  "h": 300,
+  "ax": 0.492
+ },
+ "carnival.4": {
+  "file": "carnival-4.webp",
+  "w": 266,
+  "h": 300,
+  "ax": 0.516
+ },
+ "carnival.5": {
+  "file": "carnival-5.webp",
+  "w": 300,
+  "h": 296,
+  "ax": 0.485
+ },
+ "carnival.6": {
+  "file": "carnival-6.webp",
+  "w": 300,
+  "h": 239,
+  "ax": 0.499
+ },
+ "carnival.7": {
+  "file": "carnival-7.webp",
+  "w": 203,
+  "h": 300,
+  "ax": 0.501
+ },
+ "floor.ice": {
+  "file": "floor-ice.webp",
+  "w": 768,
+  "h": 768
+ },
+ "ice.0": {
+  "file": "ice-0.webp",
+  "w": 300,
+  "h": 228,
+  "ax": 0.482
+ },
+ "ice.1": {
+  "file": "ice-1.webp",
+  "w": 279,
+  "h": 300,
+  "ax": 0.5
+ },
+ "ice.2": {
+  "file": "ice-2.webp",
+  "w": 195,
+  "h": 300,
+  "ax": 0.562
+ },
+ "ice.3": {
+  "file": "ice-3.webp",
+  "w": 129,
+  "h": 300,
+  "ax": 0.496
+ },
+ "ice.4": {
+  "file": "ice-4.webp",
+  "w": 216,
+  "h": 300,
+  "ax": 0.495
+ },
+ "ice.5": {
+  "file": "ice-5.webp",
+  "w": 300,
+  "h": 297,
+  "ax": 0.521
+ },
+ "ice.6": {
+  "file": "ice-6.webp",
+  "w": 300,
+  "h": 234,
+  "ax": 0.51
+ },
+ "ice.7": {
+  "file": "ice-7.webp",
+  "w": 209,
+  "h": 300,
+  "ax": 0.489
+ },
+ "loot.i1": {
+  "file": "loot-i1.webp",
+  "w": 378,
+  "h": 358,
+  "ax": 0.5
+ },
+ "loot.i2": {
+  "file": "loot-i2.webp",
+  "w": 365,
+  "h": 380,
+  "ax": 0.499
+ },
+ "loot.i3": {
+  "file": "loot-i3.webp",
+  "w": 349,
+  "h": 373,
+  "ax": 0.465
+ },
+ "loot.i4": {
+  "file": "loot-i4.webp",
+  "w": 236,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.r1": {
+  "file": "loot-r1.webp",
+  "w": 346,
+  "h": 380,
+  "ax": 0.45
+ },
+ "loot.r2": {
+  "file": "loot-r2.webp",
+  "w": 333,
+  "h": 380,
+  "ax": 0.562
+ },
+ "loot.r3": {
+  "file": "loot-r3.webp",
+  "w": 354,
+  "h": 380,
+  "ax": 0.473
+ },
+ "loot.r4": {
+  "file": "loot-r4.webp",
+  "w": 380,
+  "h": 374,
+  "ax": 0.5
+ },
+ "loot.l1": {
+  "file": "loot-l1.webp",
+  "w": 320,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.l2": {
+  "file": "loot-l2.webp",
+  "w": 299,
+  "h": 380,
+  "ax": 0.552
+ },
+ "loot.l3": {
+  "file": "loot-l3.webp",
+  "w": 187,
+  "h": 380,
+  "ax": 0.497
+ },
+ "loot.l4": {
+  "file": "loot-l4.webp",
+  "w": 285,
+  "h": 380,
+  "ax": 0.399
+ },
+ "perk.smoke": {
+  "file": "perk-smoke.webp",
+  "w": 276,
+  "h": 320,
+  "ax": 0.451
+ },
+ "dev.parasol": {
+  "file": "dev-parasol.webp",
+  "w": 320,
+  "h": 304,
+  "ax": 0.482
+ },
+ "loot.last": {
+  "file": "loot-last.webp",
+  "w": 318,
+  "h": 320,
+  "ax": 0.498
+ },
+ "perk.life": {
+  "file": "perk-life.webp",
+  "w": 320,
+  "h": 280,
+  "ax": 0.499
+ },
+ "perk.speed": {
+  "file": "perk-speed.webp",
+  "w": 320,
+  "h": 310,
+  "ax": 0.527
+ },
+ "perk.soft": {
+  "file": "perk-soft.webp",
+  "w": 320,
+  "h": 245,
+  "ax": 0.484
+ },
+ "perk.long": {
+  "file": "perk-long.webp",
+  "w": 320,
+  "h": 303,
+  "ax": 0.506
+ },
+ "perk.tape": {
+  "file": "perk-tape.webp",
+  "w": 270,
+  "h": 320,
+  "ax": 0.488
+ },
+ "perk.shades": {
+  "file": "perk-shades.webp",
+  "w": 320,
+  "h": 156,
+  "ax": 0.411
+ },
+ "perk.key": {
+  "file": "perk-key.webp",
+  "w": 304,
+  "h": 320,
+  "ax": 0.554
+ },
+ "perk.clover": {
+  "file": "perk-clover.webp",
+  "w": 278,
+  "h": 320,
+  "ax": 0.499
+ },
+ "perk.ball": {
+  "file": "perk-ball.webp",
+  "w": 249,
+  "h": 320,
+  "ax": 0.499
+ },
+ "dance.0_0": {
+  "file": "dance-0_0.webp",
+  "w": 180,
+  "h": 230,
+  "u": 207.6,
+  "ax": 0.511
+ },
+ "dance.1_0": {
+  "file": "dance-1_0.webp",
+  "w": 200,
+  "h": 196,
+  "u": 207.6,
+  "ax": 0.519
+ },
+ "dance.2_0": {
+  "file": "dance-2_0.webp",
+  "w": 198,
+  "h": 203,
+  "u": 207.6,
+  "ax": 0.465
+ },
+ "dance.3_0": {
+  "file": "dance-3_0.webp",
+  "w": 191,
+  "h": 212,
+  "u": 207.6,
+  "ax": 0.507
+ },
+ "dance.0_1": {
+  "file": "dance-0_1.webp",
+  "w": 180,
+  "h": 230,
+  "u": 207.6,
+  "ax": 0.482
+ },
+ "dance.1_1": {
+  "file": "dance-1_1.webp",
+  "w": 200,
+  "h": 196,
+  "u": 207.6,
+  "ax": 0.475
+ },
+ "dance.2_1": {
+  "file": "dance-2_1.webp",
+  "w": 198,
+  "h": 204,
+  "u": 207.6,
+  "ax": 0.521
+ },
+ "dance.3_1": {
+  "file": "dance-3_1.webp",
+  "w": 191,
+  "h": 212,
+  "u": 207.6,
+  "ax": 0.488
+ },
+ "sou.12": {
+  "file": "sou-12.webp",
+  "w": 162,
+  "h": 260,
+  "ax": 0.495
+ },
+ "sou.13": {
+  "file": "sou-13.webp",
+  "w": 260,
+  "h": 230,
+  "ax": 0.505
+ },
+ "sou.14": {
+  "file": "sou-14.webp",
+  "w": 252,
+  "h": 260,
+  "ax": 0.421
+ },
+ "sou.15": {
+  "file": "sou-15.webp",
+  "w": 235,
+  "h": 260,
+  "ax": 0.5
+ },
+ "sou.16": {
+  "file": "sou-16.webp",
+  "w": 174,
+  "h": 260,
+  "ax": 0.497
+ },
+ "sou.17": {
+  "file": "sou-17.webp",
+  "w": 260,
+  "h": 242,
+  "ax": 0.487
+ },
+ "sou.18": {
+  "file": "sou-18.webp",
+  "w": 212,
+  "h": 260,
+  "ax": 0.518
+ },
+ "sou.19": {
+  "file": "sou-19.webp",
+  "w": 260,
+  "h": 161,
+  "ax": 0.497
+ },
+ "sou.20": {
+  "file": "sou-20.webp",
+  "w": 240,
+  "h": 260,
+  "ax": 0.44
+ },
+ "sou.21": {
+  "file": "sou-21.webp",
+  "w": 260,
+  "h": 217,
+  "ax": 0.492
+ },
+ "sou.22": {
+  "file": "sou-22.webp",
+  "w": 205,
+  "h": 260,
+  "ax": 0.501
+ },
+ "sou.23": {
+  "file": "sou-23.webp",
+  "w": 148,
+  "h": 260,
+  "ax": 0.499
+ },
+ "sou.0": {
+  "file": "sou-0.webp",
+  "w": 255,
+  "h": 260,
+  "ax": 0.403
+ },
+ "sou.1": {
+  "file": "sou-1.webp",
+  "w": 231,
+  "h": 260,
+  "ax": 0.482
+ },
+ "sou.2": {
+  "file": "sou-2.webp",
+  "w": 260,
+  "h": 229,
+  "ax": 0.389
+ },
+ "sou.3": {
+  "file": "sou-3.webp",
+  "w": 242,
+  "h": 260,
+  "ax": 0.511
+ },
+ "sou.4": {
+  "file": "sou-4.webp",
+  "w": 193,
+  "h": 260,
+  "ax": 0.455
+ },
+ "sou.5": {
+  "file": "sou-5.webp",
+  "w": 234,
+  "h": 260,
+  "ax": 0.494
+ },
+ "sou.6": {
+  "file": "sou-6.webp",
+  "w": 260,
+  "h": 229,
+  "ax": 0.513
+ },
+ "sou.7": {
+  "file": "sou-7.webp",
+  "w": 260,
+  "h": 255,
+  "ax": 0.403
+ },
+ "sou.8": {
+  "file": "sou-8.webp",
+  "w": 242,
+  "h": 260,
+  "ax": 0.494
+ },
+ "sou.9": {
+  "file": "sou-9.webp",
+  "w": 251,
+  "h": 260,
+  "ax": 0.552
+ },
+ "sou.10": {
+  "file": "sou-10.webp",
+  "w": 260,
+  "h": 192,
+  "ax": 0.506
+ },
+ "sou.11": {
+  "file": "sou-11.webp",
+  "w": 244,
+  "h": 260,
+  "ax": 0.472
+ },
+ "world-map": {
+  "file": "world-map.webp",
+  "w": 1600,
+  "h": 900
+ },
+ "perk.late": {
+  "file": "perk-late.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.498
  }
 }

@@ -69,11 +69,12 @@ PLAN = {
     'souvenirs-2': dict(grid=(4, 3), cells=[f'sou.{i}' for i in range(12, 24)], px=260),
     'dancers': dict(grid=(4, 2), cells=[f'dance.{c}_{r}' for r in range(2) for c in range(4)], px=230, body=True),
     'devices-3': dict(grid=(4, 3), cells='perk.smoke dev.parasol loot.last perk.life perk.speed perk.soft perk.long perk.tape perk.shades perk.key perk.clover perk.ball'.split(), px=320),
+    'firework': dict(one='perk.late', px=256),
     'treasures-3': dict(grid=(4, 3), cells=[f'loot.{w}{i}' for w in 'irl' for i in range(1, 5)], px=380),
     'props-ice': props('ice'),
-    'floor-ice': dict(floor='floor.ice'),
+    'floor-ice': dict(floor='floor.ice', calm=0.72),
     'props-carnival': props('carnival'),
-    'floor-carnival': dict(floor='floor.carnival'),
+    'floor-carnival': dict(floor='floor.carnival', calm=0.42),
     'props-roof': props('roof'),
     'floor-roof': dict(floor='floor.roof'),
     'ending-3': dict(full='ending-3', px=1700),
@@ -217,6 +218,9 @@ def install(name):
         store(img, p['full'], manifest)
     elif 'floor' in p:
         img = img.convert('RGB').resize((768, 768), Image.LANCZOS)
+        if 'calm' in p:  # a loud pattern would hide the coins and the guards
+            a = np.asarray(img, float)
+            img = Image.fromarray((a.mean((0, 1)) * 0.94 * (1 - p['calm']) + a * p['calm']).clip(0, 255).astype(np.uint8))
         q = seam(img)
         if q > 3:
             notes.append(f'the edges do not repeat cleanly (seam {q:.1f})')

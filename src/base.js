@@ -39,10 +39,31 @@ export function copy(str) {
   a.remove(); return ok;
 }
 
+// Asks for a line of text. A real input field: the browser's own prompt() is forbidden inside a game frame.
+export function ask({ title, value = '', max = 0, ok = 'OK', long = false }) {
+  return new Promise((done) => {
+    const box = document.createElement('div'), make = (tag, css, props) => Object.assign(box.firstChild.appendChild(document.createElement(tag)), props, { style: css });
+    box.style.cssText = 'position:fixed;inset:0;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(8,11,36,.82);font:600 20px "Fredoka Variable",sans-serif';
+    const card = box.appendChild(document.createElement('form')); card.style.cssText = 'width:min(86vw,420px);box-sizing:border-box;padding:22px;border-radius:22px;border:5px solid #141b34;background:#fff3d6;color:#141b34;text-align:center';
+    make('div', 'margin-bottom:14px;font:400 22px "Titan One"', { textContent: title });
+    const field = make(long ? 'textarea' : 'input', 'width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:3px solid #141b34;background:#fff;color:#141b34;font:600 20px "Fredoka Variable",sans-serif;resize:none', { value, rows: 4, autocomplete: 'off', spellcheck: false });
+    if (max) field.maxLength = max;
+    const btn = 'margin:16px 6px 0;padding:12px 26px;border:3px solid #141b34;border-radius:14px;font:400 20px "Titan One";cursor:pointer;';
+    make('button', `${btn}background:#fff;color:#141b34`, { type: 'button', textContent: 'CANCEL', onclick: () => end(null) });
+    make('button', `${btn}background:#ff6b57;color:#fff3d6`, { type: 'submit', textContent: ok });
+    const end = (v) => { box.remove(); done(v); };
+    card.onsubmit = (e) => { e.preventDefault(); end(field.value); };
+    box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') end(null); });
+    box.addEventListener('keyup', (e) => e.stopPropagation());
+    document.body.append(box); field.focus(); field.select();
+  });
+}
+
 // Shares a few lines of text: the share sheet on a phone, the clipboard everywhere else. Tells what happened.
 export async function tell(line) {
   try {
     if (matchMedia('(pointer: coarse)').matches && navigator.share) { await navigator.share({ text: line }); return ''; }
     await navigator.clipboard.writeText(line); return 'COPIED!';
-  } catch (e) { return e.name === 'AbortError' ? '' : copy(line) ? 'COPIED!' : 'SORRY'; }
+  } catch (e) { if (e.name === 'AbortError') return ''; if (copy(line)) return 'COPIED!'; }
+  await ask({ title: 'Copy this and send it', value: line, ok: 'DONE', long: true }); return '';
 }

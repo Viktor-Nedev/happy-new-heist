@@ -14,13 +14,16 @@ import { loadMovies } from './movies.js';
 import { Tour, loadTour } from './tour.js';
 import { drawNews, check } from './feats.js';
 import { Lair, Feats } from './lair.js';
+import { Workshop, Editor } from './build.js';
+import { Challenge, Duel } from './duel.js';
+import { decode } from './share.js';
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d', { alpha: false });
 
 export const app = {
   g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0,
-  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue },
+  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue, build: Workshop, editor: Editor, challenge: Challenge, duel: Duel },
 
   go(name, args = {}) {
     if (this.next) return;
@@ -94,4 +97,8 @@ Promise.all([
   loadAudio(() => load.tick()),
   loadDaily(), loadMovies(), loadTour(),
   ...['400 40px "Titan One"', '600 20px "Fredoka Variable"', '900 40px "Playfair Display"', 'italic 700 20px "Playfair Display"', '700 40px "UnifrakturCook"'].map((f) => document.fonts.load(f).catch(() => {})),
-]).finally(() => { setMuted(save.muted); check({}, true); app.go('title'); });
+]).finally(() => { setMuted(save.muted); check({}, true); if (!dared()) app.go('title'); });
+
+// a link with a heist in it opens that heist
+function dared() { const d = location.hash.length > 8 && decode(location.hash); if (d) app.go('challenge', { code: d.code }); return !!d; }
+addEventListener('hashchange', dared);

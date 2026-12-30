@@ -26,8 +26,8 @@ const p0 = (p) => p.tape - (p.end - p.cur) < 45;
 export class Play {
   // def: one of LEVELS or a daily heist
   // mods, tape: what a world tour gives him, see tour.js
-  constructor(app, { def, live = false, tour = null }) {
-    Object.assign(this, { app, def, live, tour });
+  constructor(app, { def, live = false, tour = null, duel = null }) {
+    Object.assign(this, { app, def, live, tour, duel });
     this.first = def === LEVELS[0]; // the one that teaches the finger
     this.L = compile(def, tour?.mods);
     this.scene = new Scene(this.L, app.k);
@@ -47,7 +47,7 @@ export class Play {
     this.going = false; this.acc = 0;
   }
 
-  route() { return routes[this.def.id] || this.def.route; }
+  route() { return this.duel ? null : routes[this.def.id] || this.def.route; }
 
   resize() {
     const { app } = this;
@@ -68,11 +68,11 @@ export class Play {
   labels() {
     const b = this.btn('swap'), pip = this.plan.who === 1;
     if (b) Object.assign(b, { label: pip ? 'DRAW RACCOON' : 'DRAW PIP', fill: pip ? GOLD : TEAL, side: pip ? '#b9762b' : '#2b7f78' });
-    this.btn('hint').hidden = this.live || !this.route() || (save.fails[this.def.id] || 0) < 3;
+    this.btn('hint').hidden = this.live || (this.duel ? !this.duel.rival || this.fails < 3 : !this.route() || (save.fails[this.def.id] || 0) < 3);
   }
 
   leave() { tapeNoise(0); if (this.tour && this.phase !== 'away' && !this.tour.run.over) this.tour.pause(this.plan.tape - (this.plan.end - this.plan.cur)); }
-  back() { if (this.tour) this.app.go('tour'); else this.app.go(this.def.day ? 'daily' : 'years', { chapter: chapterOf(this.def.i) }); }
+  back() { const d = this.duel; if (this.tour) this.app.go('tour'); else if (d) this.app.go(...(d.mode === 'test' ? ['editor', { slot: d.slot }] : ['challenge', { code: d.code }])); else this.app.go(this.def.day ? 'daily' : 'years', { chapter: chapterOf(this.def.i) }); }
   btn(id) { return this.ui.list.find((b) => b.id === id); }
 
   // ---------------------------------------------------------------- input
@@ -160,6 +160,7 @@ export class Play {
 
   // a ghost runs the next seconds of a line that works
   hint() {
+    if (!this.ghost && this.duel) { const s = this.plan.hist[0]; this.ghost = this.duel.rival.pts.map(([x, y], n) => ({ ...s, n, x, y })); }
     if (!this.ghost) {
       const q = this.route(), { path, pip } = unpack(this.L, q.m, q.p);
       this.ghost = simulate(this.L, path, pip);
@@ -252,7 +253,8 @@ export class Play {
       if (q >= 1) { this.phase = 'plan'; this.t = 0; this.rewound = true; this.labels(); }
     } else if (this.phase === 'away' && this.t > 1.05) {
       if (this.tour) this.app.go('tour', { won: { mask: p.now.loot, st: styleOf(p.hist.slice(0, p.cur + 1)) } });
-      else this.app.go('replay', { def: this.def, live: this.live, hist: p.hist.slice(0, p.cur + 1), lines: p.lines });
+      else if (this.duel?.mode === 'test') this.app.go('duel', { def: this.def, duel: this.duel, hist: p.hist.slice(0, p.cur + 1) });
+      else this.app.go('replay', { def: this.def, duel: this.duel, live: this.live, hist: p.hist.slice(0, p.cur + 1), lines: p.lines });
     }
     tapeNoise(this.tape);
   }
@@ -490,6 +492,7 @@ export class Play {
       if (this.nudge) h = plan.who ? 'Pip is already down the hole. Draw the raccoon.' : 'He is already down the hole. Draw Pip.';
     }
     if (this.tour) h = this.tour.run.i === 0 && !this.drawn && this.t > 0.6 ? 'On tour you have only ten seconds of film to rewind per city.' : p0(plan) ? 'No film left! Get caught now and it costs a life.' : null;
+    if (this.duel?.mode === 'friend' && this.duel.rival && !this.drawn && this.t > 0.6) h = `${this.duel.rival.name} needed ${(this.duel.rival.n / 60).toFixed(1)}s. Be faster!`;
     if (this.show) h = 'This way works. Follow the ghost!';
     if (h) pill(g, h, 360, this.top + H - (this.L.duo || this.tour || !this.btn('hint').hidden ? 92 : 24), 25);
   }
@@ -499,7 +502,7 @@ export class Play {
     g.fillStyle = `rgba(8,11,36,${0.72 * e})`; g.fillRect(0, 0, 720, this.app.H);
     panel(g, 90, y, 540, 660, 34);
     g.fillStyle = CORAL; g.beginPath(); g.roundRect(94, y + 4, 532, 104, [30, 30, 0, 0]); g.fill();
-    text(g, `${d.date[0]}, ${d.date[1]}`, 360, y + 58, 56, { stroke: 12, max: 490 });
+    text(g, d.date.join(d.built ? ' ' : ', '), 360, y + 58, 56, { stroke: 12, max: 490 });
     text(g, this.live ? 'LIVE HEIST' : '23:59:50', 360, y + 146, 34, { color: this.live ? CORAL : '#8a6a4a' });
     const gl = g.createRadialGradient(360, y + 290, 10, 360, y + 290, 170);
     gl.addColorStop(0, 'rgba(255,190,60,.75)'); gl.addColorStop(1, 'rgba(255,190,60,0)');

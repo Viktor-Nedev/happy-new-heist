@@ -16,6 +16,8 @@ import { online, top, watch, submit, nameOf, myName } from './net.js';
 import { unpackLines } from './wire.js';
 import { compile, simulate } from './sim.js';
 import { hasMovie, movieUrl } from './movies.js';
+import { encode, ghostOf, HOME } from './share.js';
+import { author } from './build.js';
 
 export class Loading extends Screen {
   constructor(app) { super(app); this.n = 0; this.of = 61; }
@@ -45,7 +47,7 @@ export class Title extends Screen {
     // the big doors on one row, the small ones under them; whatever is not open yet does not exist
     const rows = started ? [
       [{ label: 'CALENDAR', fill: TEAL, side: '#2b7f78', on: go('years') }, isOpen('tour') && hasTour() && { label: '24 MIDNIGHTS', what: 'tour', fill: GOLD, on: go('tour') }],
-      [isOpen('daily') && daily() && { label: 'DAILY', what: 'daily', dot: !save.daily[dayKey()], on: go('daily') }, isOpen('hats') && shopOpen() && { label: 'HATS', what: 'hats', on: go('hats') }, isOpen('lair') && { label: 'HIDEOUT', what: 'lair', on: go('lair') }],
+      [isOpen('daily') && daily() && { label: 'DAILY', what: 'daily', dot: !save.daily[dayKey()], on: go('daily') }, isOpen('build') && { label: 'BUILD', what: 'build', on: go('build') }, isOpen('hats') && shopOpen() && { label: 'HATS', what: 'hats', on: go('hats') }, isOpen('lair') && { label: 'HIDEOUT', what: 'lair', on: go('lair') }],
     ].map((r) => r.filter(Boolean)).filter((r) => r.length) : [];
     const y = (this.my = H - 96 - [44, 104, 180][rows.length]);
     this.ui.set([
@@ -202,7 +204,14 @@ export class Paper extends Screen {
       ...(canFilm() && this.hist ? [film] : []),
     ].map((b, i) => ({ ...b, x: 66 + i * 104, y, w: 90, h: 92 }));
     const from = 66 + small.length * 104 - 40;
-    this.ui.set([...small, { x: (from + 696) / 2, y, w: 696 - from, h: 92, label, main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 42, on: () => this.onward() }]);
+    // an advertisement in the paper: send this very mission to a friend, with your ghost in it
+    const ad = d.i !== undefined && !d.duo && this.hist ? [{ x: 342, y: H * 0.5 - 128 + Math.min(905, H - 392) * 0.385, w: 330, h: 62, label: this.said || 'DARE A FRIEND', size: 28, fill: CREAM, side: '#a9977a', on: () => this.dare() }] : [];
+    this.ui.set([...ad, ...small, { x: (from + 696) / 2, y, w: 696 - from, h: 92, label, main: true, pulse: true, fill: CORAL, side: '#a93d35', color: CREAM, size: 42, on: () => this.onward() }]);
+  }
+  async dare() {
+    const d = this.def, code = encode({ level: d.i, author: author(), ghost: ghostOf(this.hist) });
+    this.said = await tell(`${d.headline}! I stole ${d.loot.replace(/^(The|A) /, 'the ').replace(/^(?!the |His )/, 'the ')} in ${(this.steps / 60).toFixed(1)} seconds. Can you beat me? ${HOME}#${code}`);
+    this.resize(); setTimeout(() => { this.said = ''; if (this.app.screen === this) this.resize(); }, 1800);
   }
   play(def, live) { stopMenu(); this.app.go('play', { def, live }); }
   film() { stopMenu(); this.app.go('replay', { def: this.def, live: this.live, hist: this.hist, lines: this.lines, rec: true, news: this.news }); }

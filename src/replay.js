@@ -16,6 +16,7 @@ export function whews(L, hist) {
 
 // what the calendar does at midnight
 export function midnightText(d) {
+  if (d.built) return { a: 'HAPPY NEW', b: 'YEAR!', from: '2026', to: '2027', note: d.date[1] === 'YOU' ? '' : `${d.date[1]} is not amused.` };
   if (d.day) return { a: 'HEIST OF', b: 'THE DAY!', from: d.date[0], to: d.date[0] };
   if (d.year) return { a: 'HAPPY NEW', b: 'YEAR!', from: d.date[1], to: d.year < 2026 ? String(d.year + 1) : '2026', stuck: d.year === 2026, note: d.year === 2026 && '...wait, where is the ball?' };
   if (d.deliver) return { a: 'HAPPY NEW', b: 'YEAR!', from: '2026', to: '2027' };
@@ -25,8 +26,8 @@ export function midnightText(d) {
 }
 
 export class Replay {
-  constructor(app, { def, live, hist, lines, rec, news, guest }) {
-    Object.assign(this, { app, def, live, lines, news, guest, run: hist });
+  constructor(app, { def, live, hist, lines, rec, news, guest, duel }) {
+    Object.assign(this, { app, def, live, lines, news, guest, duel, run: hist });
     this.L = compile(this.def);
     this.scene = new Scene(this.L, app.k * 1.5);
     this.out = hist.length - 1;
@@ -81,6 +82,7 @@ export class Replay {
     this.ended = true;
     play('click');
     if (this.guest) return this.app.go('daily');
+    if (this.duel) return this.app.go('duel', { def: this.def, duel: this.duel, hist: this.run });
     const go = (movie) => this.app.go('paper', { def: this.def, live: this.live, mask: this.mask, steps: this.out, photo: this.photo, hist: this.run, lines: this.lines, close: this.close.length, movie, news: this.news });
     if (this.clip) { const c = this.clip; this.clip = null; c.stop().then(go, () => go(null)); } else go(null);
   }
@@ -115,6 +117,18 @@ export class Replay {
     const f = 1 - Math.exp(-dt * 7);
     this.cam.x += (tx - this.cam.x) * f; this.cam.y += (ty - this.cam.y) * f;
     if (this.t >= 10) this.strike();
+  }
+
+  // the friend's ghost runs along, with his name over his head
+  rival(g, n) {
+    const { pts, n: end, name } = this.duel.rival; if (this.t < 0) return;
+    const a = pts[Math.max(0, Math.min(end, n) - 3)], [x, y] = pts[Math.min(end, n)], home = n >= end, k = home ? Math.max(0, 1 - (n - end) / 50) : 1;
+    if (!k) return;
+    g.save(); g.globalAlpha = 0.55 * k;
+    if (!home) this.scene.thief(g, 'raccoon', x, y, { s: { ...this.hist[0], n }, time: this.app.time, dir: [x - a[0], y - a[1]], moving: Math.hypot(x - a[0], y - a[1]) > 1 }, true);
+    const v = W / 2 / this.cam.z - 90, tx = Math.max(this.cam.x - v, Math.min(this.cam.x + v, x));
+    g.globalAlpha = k; text(g, home ? `${name} IS OUT!` : name, tx, y - 92 - (home ? (1 - k) * 40 : 0), home ? 30 : 23, { color: home ? CORAL : '#cfe3ff', stroke: 8 });
+    g.restore();
   }
 
   runs(n, pip) {
@@ -157,6 +171,7 @@ export class Replay {
       g.translate(360, app.H / 2 + rise * app.H); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
       const lights = this.party ? Math.min(1, this.party * 8) : 0;
       this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), pdir: heading(this.hist, Math.min(n, this.out), true), moving: this.runs(n, 0), pmoving: this.runs(n, 1), party: !!this.party, lights, hole: n >= this.out });
+      if (this.duel?.rival && !this.party) this.rival(g, n);
       this.fx.draw(g);
       if (this.gasp > 0 && s.status !== 'gone') {
         const k = 1 - this.gasp / 0.9, z = Math.min(1, k * 7);
@@ -201,7 +216,7 @@ export class Replay {
     const cs = Math.floor((t % 1) * 100);
     digits(g, `23:59:${String(50 + Math.min(9, Math.floor(t)))}.${String(cs).padStart(2, '0')}`, 190, app.H - bar / 2 + 1, 38, { color: CREAM });
     if (Math.floor(app.time * 2) % 2) { g.fillStyle = CORAL; g.beginPath(); g.arc(40, bar / 2, 10, 0, 7); g.fill(); }
-    text(g, `${this.guest ? `HOW ${this.guest.toUpperCase()} DID IT` : this.live ? 'LIVE, ONE TAKE' : 'HOW IT REALLY HAPPENED'} \u00b7 ${this.guest ? this.def.date[0] : this.def.date.join(', ')}`, 64, bar / 2 + 1, 25, { align: 'left', color: '#a9c3e6' });
+    text(g, this.duel?.rival ? `YOU AGAINST ${this.duel.rival.name}` : `${this.guest ? `HOW ${this.guest.toUpperCase()} DID IT` : this.live ? 'LIVE, ONE TAKE' : 'HOW IT REALLY HAPPENED'} \u00b7 ${this.guest ? this.def.date[0] : this.def.date.join(', ')}`, 64, bar / 2 + 1, 25, { align: 'left', color: '#a9c3e6' });
     if (this.clip) text(g, 'HAPPY NEW HEIST', 530, app.H - bar / 2 + 1, 32, { color: GOLD });
     else text(g, 'SKIP \u25b8', 640, app.H - bar / 2 + 1, 30, { color: GOLD, alpha: 0.85 });
     if (n >= this.out && t < 9.7) pill(g, this.def.deliver ? 'It is back where it belongs.' : 'Down the hole. Nobody saw a thing.', 360, app.H - bar - 60, 26);

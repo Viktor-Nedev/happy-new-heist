@@ -6,7 +6,7 @@ const KEY = 'happy-new-heist' + (import.meta.env.DEV && location.search.includes
 const data = {
   loot: {}, best: {}, live: {}, fast: {}, fails: {}, daily: {}, bonus: 0, spent: 0, hats: [0], hat: 0,
   muted: false, finished: false, returned: false, seen: {}, player: '', secret: '',
-  tour: null, tourBest: 0, tours: 0, sou: {}, feats: {}, rank: 0, oops: 0, built: 0, mine: [],
+  tour: null, tourBest: 0, tours: 0, sou: {}, feats: {}, rank: 0, oops: 0, built: 0, mine: [], author: '',
 };
 try { Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* play without saving */ }
 

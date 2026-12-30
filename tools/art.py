@@ -63,6 +63,20 @@ PLAN = {
     'floor-bank': dict(floor='floor.bank'),
     'ending-2': dict(full='ending-2', px=1700),
     'calendar-bg': dict(full='calendar-bg', px=1500),
+    # the rest of the world: ice, carnival, rooftops and the tour of 24 midnights
+    'world-map': dict(full='world-map', px=1600),
+    'souvenirs-1': dict(grid=(4, 3), cells=[f'sou.{i}' for i in range(12)], px=260),
+    'souvenirs-2': dict(grid=(4, 3), cells=[f'sou.{i}' for i in range(12, 24)], px=260),
+    'dancers': dict(grid=(4, 2), cells=[f'dance.{c}_{r}' for r in range(2) for c in range(4)], px=230, body=True),
+    'devices-3': dict(grid=(4, 3), cells='perk.smoke dev.parasol loot.last perk.life perk.speed perk.soft perk.long perk.tape perk.shades perk.key perk.clover perk.ball'.split(), px=320),
+    'treasures-3': dict(grid=(4, 3), cells=[f'loot.{w}{i}' for w in 'irl' for i in range(1, 5)], px=380),
+    'props-ice': props('ice'),
+    'floor-ice': dict(floor='floor.ice'),
+    'props-carnival': props('carnival'),
+    'floor-carnival': dict(floor='floor.carnival'),
+    'props-roof': props('roof'),
+    'floor-roof': dict(floor='floor.roof'),
+    'ending-3': dict(full='ending-3', px=1700),
 }
 
 

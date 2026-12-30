@@ -1,8 +1,10 @@
 // Everything around the heist: loading, title, the calendar of years, the morning paper and the ending.
 import { LEVELS, WORLDS } from './levels.js';
-import { drawCity } from './render/sky.js';
+import { drawCity, rays, crowd, placeOf } from './render/sky.js';
+import { hero } from './render/puppet.js';
+import { bloom, vignette, glow, glint, shine, layer } from './render/glow.js';
 import { Snow, Sparks, Fireworks } from './render/fx.js';
-import { text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
+import { pointer, text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
 import { sprite, fit, stamp } from './assets.js';
 import { play, setMuffle } from './audio/engine.js';
 import { Screen, menuMusic, stopMenu, drawHideout, tell } from './base.js';
@@ -16,6 +18,7 @@ import { online, top, watch, submit, nameOf, myName } from './net.js';
 import { unpackLines } from './wire.js';
 import { compile, simulate } from './sim.js';
 import { hasMovie, movieUrl } from './movies.js';
+import { hasComic } from './comic.js';
 import { encode, ghostOf, HOME } from './share.js';
 import { author } from './build.js';
 
@@ -25,18 +28,23 @@ export class Loading extends Screen {
   tick() { this.n++; }
   draw(g) {
     const { H } = this.app, q = Math.min(1, this.n / this.of);
-    g.fillStyle = '#0a1030'; g.fillRect(0, 0, 720, H);
-    text(g, String(10 - Math.floor(q * 10)), 360, H / 2 - 40, 200, { color: GOLD });
-    g.fillStyle = '#26345e'; g.beginPath(); g.roundRect(160, H / 2 + 110, 400, 20, 10); g.fill();
-    g.fillStyle = GOLD; g.beginPath(); g.roundRect(160, H / 2 + 110, Math.max(20, 400 * q), 20, 10); g.fill();
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#070b24'); sky.addColorStop(1, '#16336a'); g.fillStyle = sky; g.fillRect(-20, -20, 760, H + 40);
+    // ten seconds on a dial
+    const y = H / 2 - 20, a = q * Math.PI * 2; glow(g, '255,190,80', 360, y, 340, 0.35);
+    g.lineCap = 'round'; g.lineWidth = 26; g.strokeStyle = '#0d1434'; g.beginPath(); g.arc(360, y, 170, 0, 7); g.stroke();
+    g.lineWidth = 16; g.strokeStyle = '#2a3a70'; g.beginPath(); g.arc(360, y, 170, 0, 7); g.stroke();
+    if (q) { g.strokeStyle = GOLD; g.beginPath(); g.arc(360, y, 170, -Math.PI / 2, -Math.PI / 2 + a); g.stroke(); const x = 360 + Math.sin(a) * 170, yy = y - Math.cos(a) * 170; glint(g, x, yy, 40, 1, this.app.time); }
+    for (let i = 0; i < 10; i++) { const b = (i / 10) * Math.PI * 2; g.fillStyle = i / 10 <= q ? '#ffe9a8' : '#3b4c86'; g.beginPath(); g.arc(360 + Math.sin(b) * 132, y - Math.cos(b) * 132, 6, 0, 7); g.fill(); }
+    text(g, String(10 - Math.floor(q * 10)), 360, y + 4, 170, { color: GOLD, stroke: 26 });
   }
 }
 
+// everything on the title is a layer with its own depth
 export class Title extends Screen {
   constructor(app) {
     super(app);
     this.snow = new Snow(90);
-    this.sky = new Fireworks(null, null);
+    this.sky = new Fireworks(null, null); this.fx = new Sparks(); this.poke = 9;
     this.next = 0.6;
     setMuffle(18000);
     this.resize();
@@ -61,30 +69,50 @@ export class Title extends Screen {
     const go = () => this.app.go('play', { def: LEVELS[started ? nextLevel() : 0] });
     if (started) go(); else movie(this.app, 'intro', go);
   }
+  // he likes to be tickled
+  down(x, y) {
+    super.down(x, y);
+    if (this.held || Math.abs(x - 350) > 150 || Math.abs(y - (this.my - 340)) > 190) return;
+    this.poke = 0; play('coin', { gain: 0.6, rate: 0.9 + Math.random() * 0.3 }); this.fx.burst(x, y, 16, { colors: ['#ffd166', '#fff3d6'] }); this.fx.ring(x, y, '#ffd166', 60);
+  }
   update(dt) {
     super.update(dt);
     menuMusic(dt, 0, 2);
-    this.next -= dt;
+    this.next -= dt; this.poke += dt; this.fx.update(dt);
+    if (this.t > 0.5 && !this.landed) { this.landed = true; this.app.shake = Math.max(this.app.shake, 0.35); for (let i = 0; i < 26; i++) this.fx.puff(110 + i * 20, 300 + (this.app.H - 1280) / 4 + Math.random() * 60, 2.2); }
     if (this.next < 0) { this.sky.launch(60 + Math.random() * 600, this.app.H * 0.66, 90 + Math.random() * 330); this.next = 0.7 + Math.random() * 1.3; }
     this.sky.update(dt);
   }
   draw(g) {
-    const { H } = this.app, t = this.app.time;
+    const { H } = this.app, t = this.app.time, mx = pointer.x < 0 ? 0 : (pointer.x - 360) / 360, sway = Math.sin(t * 0.21) * 10 - mx * 8;
+    // the camera drifts: far things move less than near ones
+    g.save(); g.translate(360 + sway, H / 2 + Math.sin(t * 0.17) * 6); g.scale(1.05, 1.05); g.translate(-360, -H / 2);
     drawCity(g, 720, H);
+    g.restore();
     this.sky.draw(g, 720, H);
     const e = 1 - (1 - Math.min(1, this.t / 0.5)) ** 3;
     const hy = this.my - 110;
-    if (sprite('hero')) fit(g, 'hero', 360, hy - 222 + (1 - e) * 200 + Math.sin(t * 1.8) * 5, 520, 520, { rot: Math.sin(t * 1.1) * 0.012 });
-    else stamp(g, 'raccoon', 360, hy + Math.sin(t * 1.8) * 5, 290);
-    const ly = 230 + (H - 1280) / 4 - (1 - e) * 300;
-    if (sprite('logo')) fit(g, 'logo', 360, ly, 640, 400, { rot: Math.sin(t * 0.9) * 0.012 });
-    else {
+    if (!hero(g, 360 + sway * 1.9, hy - 222 + (1 - e) * 260, 520, t, this.poke)) stamp(g, 'raccoon', 360, hy + Math.sin(t * 1.8) * 5, 290);
+    bloom(g, 0.4);
+    vignette(g, -20, -20, 760, H + 40, 0.34);
+    // the name falls from above, lands and shakes the snow off
+    const f = Math.min(1, Math.max(0, this.t - 0.08) / 0.42), land = Math.max(0, this.t - 0.5), ly = 230 + (H - 1280) / 4 - (1 - f * f) * 560, squash = land > 0 && land < 0.9 ? Math.sin(land * 15) * Math.exp(-land * 5) * 0.09 : 0;
+    if (sprite('logo')) {
+      const o = { rot: Math.sin(t * 0.9) * 0.012 };
+      g.save(); g.globalCompositeOperation = 'lighter'; glow(g, '255,170,80', 360, ly, 400, 0.2 + Math.sin(t * 1.4) * 0.05, 230); g.restore();
+      g.save(); g.translate(360, ly + 120); g.scale(1 + squash, 1 - squash); g.translate(-360, -ly - 120);
+      fit(g, 'logo', 360, ly, 640, 400, o); shine(g, 'logo', 360, ly, 640, 400, (this.t * 0.75 - 1) % 4.2, o);
+      for (let i = 0; i < 6; i++) { const p = Math.floor(t * 0.45 + i * 0.37), q = (t * 0.45 + i * 0.37) % 1, r = (n) => { const v = Math.sin((p + i * 13) * n) * 43758.5; return v - Math.floor(v); }; glint(g, 130 + r(12.9) * 460, ly - 130 + r(78.2) * 260, 26, Math.sin(q * Math.PI) * 2.6 - 1.6, t * 0.5); }
+      g.restore();
+    } else {
       text(g, 'HAPPY NEW', 360, ly - 76, 92, { stroke: 24, color: GOLD });
       text(g, 'HEIST', 360, ly + 46, 176, { stroke: 32, color: CORAL });
     }
-    this.snow.draw(g, 720, H, t);
+    this.snow.draw(g, 720, H, t); this.fx.draw(g);
     const y = this.my - 142, late = save.finished && !save.returned;
-    g.fillStyle = 'rgba(13,20,48,.82)'; g.beginPath(); g.roundRect(70, y - 6, 580, 72, 22); g.fill();
+    const band = g.createLinearGradient(0, 0, 720, 0); band.addColorStop(0, 'rgba(9,14,40,0)'); band.addColorStop(0.2, 'rgba(9,14,40,.86)'); band.addColorStop(0.8, 'rgba(9,14,40,.86)'); band.addColorStop(1, 'rgba(9,14,40,0)');
+    g.fillStyle = band; g.fillRect(0, y - 8, 720, 76);
+    const thin = g.createLinearGradient(60, 0, 660, 0); thin.addColorStop(0, 'rgba(255,201,77,0)'); thin.addColorStop(0.5, 'rgba(255,201,77,.9)'); thin.addColorStop(1, 'rgba(255,201,77,0)'); g.fillStyle = thin; g.fillRect(60, y - 9, 600, 2); g.fillRect(60, y + 67, 600, 2);
     text(g, late ? 'Midnight never came. December goes on,' : 'Every New Year\u2019s Eve, for exactly ten', 360, y + 16, 25, { font: BODY, weight: 600 });
     text(g, late ? 'and so do the ten seconds.' : 'seconds, nobody is watching.', 360, y + 45, 25, { font: BODY, weight: 600 });
     this.ui.draw(g, t);
@@ -238,6 +266,9 @@ export class Paper extends Screen {
   draw(g) {
     const { H } = this.app, d = this.def, t = this.app.time, { news } = this;
     drawCity(g, 720, H, 0.55);
+    { const k = Math.min(1, this.t / 0.75); rays(g, 360, H * 0.5 - 128, 760, t, 0.3 * k); glow(g, '255,190,90', 360, H * 0.5 - 128, 520, 0.4 * k); }
+    // photographers have found out
+    for (let i = 0; i < 3; i++) { const p = Math.floor(t * 0.8 + i * 0.41), q = (t * 0.8 + i * 0.41) % 1, r = (n) => { const v = Math.sin((p * 3 + i) * n) * 43758.5; return v - Math.floor(v); }; if (q < 0.16) { const x = r(12.9) > 0.5 ? 20 + r(4.1) * 40 : 660 + r(4.1) * 40, y = 120 + r(78.2) * (H - 560); glow(g, '225,236,255', x, y, 170, 1 - q / 0.16); glint(g, x, y, 60, 1 - q / 0.16); } }
     const q = Math.min(1, this.t / 0.75), e = 1 - (1 - q) ** 3;
     g.save();
     g.translate(360, H * 0.5 - 128); g.rotate((1 - e) * -9 - 0.018); g.scale(0.05 + e * 0.95, 0.05 + e * 0.95);
@@ -266,7 +297,12 @@ export class Paper extends Screen {
       for (let i = 0; i < 3; i++) {
         const got = i < stars(this.mask), k = Math.max(0, Math.min(1, (this.t - 1.15 - i * 0.35) / 0.16)), x = 240 + i * 120;
         fit(g, 'ui.star_empty', x, y, 92, 92, { alpha: 0.9 });
-        if (got && k > 0) fit(g, 'ui.star', x, y, 104, 104, { scale: 2.2 - 1.2 * k, rot: (1 - k) * 0.6, alpha: k });
+        if (got && k > 0) {
+          const s = 104, o = { scale: 2.2 - 1.2 * k, rot: (1 - k) * 0.6 + (k >= 1 ? Math.sin(t * 1.6 + i) * 0.05 : 0), alpha: k };
+          g.save(); g.globalCompositeOperation = 'lighter'; glow(g, '255,200,90', x, y, 96, 0.55 * k); g.restore();
+          fit(g, 'ui.star', x, y, s, s, o); shine(g, 'ui.star', x, y, s, s, (this.t * 0.7 - 1.2 - i * 0.16) % 2.4, { rot: o.rot });
+          glint(g, x + 26, y - 30, 24, Math.sin(t * 1.9 + i * 1.3) * 3 - 1.9, t * 0.5);
+        }
       }
       const c = Math.min(1, Math.max(0, (this.t - 1.2) / 0.9)), sum = this.cash + (news.bonus || 0);
       if (sum) text(g, `+${money(sum * c)}`, 40, y - 74, 40, { align: 'left', color: GOLD, stroke: 10 });
@@ -436,7 +472,7 @@ export class Shop extends Screen {
 
 // ------------------------------------------------------------------ films between the chapters
 
-function movie(app, name, then) { if (hasMovie(name)) app.go('movie', { name, then }); else then(); }
+function movie(app, name, then) { if (hasMovie(name)) app.go('movie', { name, then }); else if (hasComic(name)) app.go('comic', { name, then }); else then(); }
 
 export class Movie extends Screen {
   constructor(app, { name, then }) {

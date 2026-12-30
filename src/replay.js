@@ -2,7 +2,8 @@
 import { compile, idle, danger, STEPS, W, H } from './sim.js';
 import { Scene, heading } from './render/scene.js';
 import { Sparks, Fireworks } from './render/fx.js';
-import { drawCity } from './render/sky.js';
+import { drawCity, crowd, rays } from './render/sky.js';
+import { bloom, vignette, rush, glow } from './render/glow.js';
 import { text, digits, pill, GOLD, CREAM, CORAL, TEAL } from './render/ui.js';
 import { Clip } from './clip.js';
 import { play, events, midnight, Band } from './audio/engine.js';
@@ -89,7 +90,7 @@ export class Replay {
 
   update(dt) {
     this.fx.update(dt); this.sky.update(dt);
-    this.gasp = Math.max(0, (this.gasp || 0) - dt);
+    this.gasp = Math.max(0, (this.gasp || 0) - dt); this.hit = Math.max(0, (this.hit || 0) - dt);
     if (this.party) return this.partyTime(dt);
     this.t += dt;
     if (this.t >= -0.1) this.band.run(Math.max(0, this.t));
@@ -99,6 +100,7 @@ export class Replay {
       events(s.ev, 0.55);
       if (this.close.includes(i)) { this.gasp = 0.9; play('whew', { gain: 0.9 }); this.app.shake = 0.35; }
       for (const e of s.ev) {
+        if (e === 'treasure') { this.hit = 0.5; this.app.shake = 0.4; }
         if (['coin', 'gift', 'key', 'pick', 'cap', 'treasure'].includes(e)) { this.fx.burst(s.x, s.y - 16, e === 'treasure' ? 40 : 18, { speed: e === 'treasure' ? 340 : 230, life: 0.9 }); this.fx.ring(s.x, s.y - 10, '#fff3d6', e === 'treasure' ? 130 : 70); }
       }
       if (i % 12 === 0 && s.status === 'run' && !s.hidden) this.fx.puff(s.x, s.y + 12);
@@ -110,7 +112,9 @@ export class Replay {
     const p = s.p && !s.p.home && !s.p.safe ? s.p : null;
     if (!gone) this.last = p ? (s.out ? [p.x, p.y] : [(s.x + p.x) / 2, (s.y + p.y) / 2]) : [s.x, s.y];
     const apart = p && !s.out ? Math.hypot(s.x - p.x, s.y - p.y) : 0;
-    const z = this.t < 0 ? full : gone ? full : Math.max(full, 1.62 - apart / 900), vh = this.app.H / this.cam.z, vw = W / this.cam.z;
+    // closer still when a guard almost had him, and when the treasure changes hands
+    const punch = Math.max(this.gasp > 0.35 ? 0.24 : 0, this.hit > 0 ? 0.3 : 0);
+    const z = this.t < 0 ? full : gone ? full : Math.max(full, 1.62 - apart / 900) + punch, vh = this.app.H / this.cam.z, vw = W / this.cam.z;
     const e = 1 - Math.exp(-dt * (gone ? 1.6 : 3.2));
     this.cam.z += (z - this.cam.z) * e;
     const tx = Math.max(vw / 2, Math.min(W - vw / 2, this.last[0])), head = 330 / this.cam.z, ty = vh >= H ? H / 2 - (gone ? 0 : 60) : Math.max(vh / 2 - head, Math.min(H - vh / 2 + 110 / this.cam.z, this.last[1] - 70 / this.cam.z));
@@ -142,7 +146,7 @@ export class Replay {
     this.app.shake = 1;
     this.band.stop(0.1);
     midnight(this.def.world);
-    this.fx.confetti(720, 130);
+    this.fx.confetti(720, 200);
     play('boom', { gain: 0.6 });
     this.next = 1.0;
   }
@@ -155,7 +159,7 @@ export class Replay {
     // the crowd cheers downstairs for a moment, then the camera flies up over the roofs
     if (this.party > 1.0 && this.next <= 0 && this.party < 5.2) {
       this.sky.launch(60 + Math.random() * 600, this.app.H * 0.78, 90 + Math.random() * 430);
-      this.next = 0.13 + Math.random() * 0.24;
+      this.next = 0.11 + Math.random() * 0.2;
     }
     if (this.party > (this.clip ? 4.2 : 6.4)) this.finish();
   }
@@ -168,10 +172,14 @@ export class Replay {
     const up = this.party ? Math.max(0, Math.min(1, (this.party - 0.85) / 0.9)) : 0, rise = up * up * (3 - 2 * up);
     if (rise < 1) {
       g.save();
-      g.translate(360, app.H / 2 + rise * app.H); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
+      // a camera in somebody's hands
+      g.translate(360 + Math.sin(app.time * 1.1) * 3, app.H / 2 + rise * app.H + Math.sin(app.time * 0.9) * 3); g.rotate(Math.sin(app.time * 0.7) * 0.004); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
+      const trail = this.hist[Math.max(0, n - 5)];
       const lights = this.party ? Math.min(1, this.party * 8) : 0;
       this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), pdir: heading(this.hist, Math.min(n, this.out), true), moving: this.runs(n, 0), pmoving: this.runs(n, 1), party: !!this.party, lights, hole: n >= this.out });
       if (this.duel?.rival && !this.party) this.rival(g, n);
+      // two pale copies stay behind him when he runs
+      if (!this.party && s.status === 'run' && !s.hidden && !s.out && Math.hypot(s.x - trail.x, s.y - trail.y) > 14) for (const [back, a] of [[9, 0.1], [5, 0.17]]) { const o = this.hist[Math.max(0, n - back)]; if (Math.hypot(o.x - s.x, o.y - s.y) < 90) { g.globalAlpha = a; this.scene.thief(g, 'raccoon', o.x, o.y, { s: o, time: app.time, dir: heading(this.hist, Math.max(0, n - back)), moving: true }, true); g.globalAlpha = 1; } }
       this.fx.draw(g);
       if (this.gasp > 0 && s.status !== 'gone') {
         const k = 1 - this.gasp / 0.9, z = Math.min(1, k * 7);
@@ -180,6 +188,10 @@ export class Replay {
         g.restore();
       }
       g.restore();
+      bloom(g, 0.45);
+      vignette(g, -20, -20, 760, app.H + 40, 0.5 * (1 - rise));
+      if (this.gasp > 0.3) { vignette(g, -20, -20, 760, app.H + 40, (this.gasp - 0.3) * 0.9, '20,120,110'); rush(g, 0, 0, 720, app.H, (this.gasp - 0.3) * 0.45, Math.floor(app.time * 20)); }
+      if (this.hit > 0) rush(g, 0, 0, 720, app.H, this.hit * 0.8, Math.floor(app.time * 20), '255,214,120');
     }
 
     if (this.party) {
@@ -189,11 +201,14 @@ export class Replay {
         drawCity(g, 720, app.H);
         g.restore();
         g.save(); g.globalAlpha = rise; this.sky.draw(g, 720, app.H); g.restore();
+        crowd(g, 720, app.H, app.time, Math.min(1, Math.max(0, (this.party - 1.25) / 0.5)));
+        this.fx.draw(g); bloom(g, 0.42);
       }
       if (this.party < 0.35) { g.fillStyle = `rgba(255,248,225,${1 - this.party / 0.35})`; g.fillRect(-20, -20, 760, app.H + 40); }
       const k = Math.min(1, this.party / 0.28), z = 1.8 - 0.8 * k * (2 - k), y = app.H * 0.4;
       g.save(); g.translate(360, y); g.rotate(-0.04 + Math.sin(app.time * 2) * 0.012); g.scale(z, z);
       const m = this.words;
+      rays(g, 0, 20, 620, app.time, 0.3 * k); glow(g, '255,170,80', 0, 20, 420, 0.25 * k);
       text(g, m.a, 0, -96, 96, { color: CREAM, stroke: 24, max: 660 });
       text(g, m.b, 0, 4, 116, { color: GOLD, stroke: 26, max: 640 });
       const roll = Math.max(0, Math.min(1, (this.party - 1.7) / 0.3)), stuck = m.stuck;
@@ -205,11 +220,15 @@ export class Replay {
 
     // cinema bars, a clock and the crowd counting down
     const bar = 96 * Math.min(1, (this.t + 0.7) / 0.4);
-    g.fillStyle = '#070a1c'; g.fillRect(0, 0, 720, bar); g.fillRect(0, app.H - bar, 720, bar);
+    // the crowd outside counts the last seconds
+    if (this.t > 6.6) crowd(g, 720, app.H - bar + 30, app.time, 0.5 * Math.min(1, (this.t - 6.6) / 0.6), 0.45);
+    g.fillStyle = '#070a1c'; g.fillRect(-20, -20, 760, bar + 20); g.fillRect(-20, app.H - bar, 760, bar + 20);
+    g.fillStyle = 'rgba(224,161,58,.75)'; g.fillRect(-20, bar - 2, 760, 3); g.fillRect(-20, app.H - bar - 1, 760, 3);
     const t = Math.max(0, this.t), left = 10 - Math.floor(t), frac = t % 1;
     if (this.t >= 0) {
       const pop = 1 + 0.55 * Math.exp(-frac * 9), a = Math.min(1, 1.25 - frac * 0.75);
-      g.save(); g.translate(360, 218); g.scale(pop, pop);
+      const hot = left <= 3 ? '255,90,70' : '255,190,80';
+      g.save(); g.translate(360, 218); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hot, 0, 0, 210, 0.5 * a); g.globalAlpha = Math.max(0, 1 - frac * 2); g.strokeStyle = `rgb(${hot})`; g.lineWidth = 9 * (1 - Math.min(1, frac * 2)); g.beginPath(); g.arc(0, 0, 90 + frac * 260, 0, 7); g.stroke(); g.restore(); g.scale(pop, pop);
       text(g, String(left), 0, 0, 190, { color: left <= 3 ? CORAL : GOLD, stroke: 30, alpha: a });
       g.restore();
     }

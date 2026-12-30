@@ -6,6 +6,8 @@ import '@fontsource/unifrakturcook';
 import { loadSprites, sprites } from './assets.js';
 import { loadAudio, unlock, setMuted, hush, audioState } from './audio/engine.js';
 import { save, store } from './save.js';
+import { pointer } from './render/ui.js';
+import { iris, quality } from './render/glow.js';
 import { Loading, Title, Years, Paper, Daily, Shop, Movie, Ending, Finale, Epilogue } from './screens.js';
 import { Play } from './play.js';
 import { Replay } from './replay.js';
@@ -16,6 +18,7 @@ import { drawNews, check } from './feats.js';
 import { Lair, Feats } from './lair.js';
 import { Workshop, Editor } from './build.js';
 import { Challenge, Duel } from './duel.js';
+import { Comic } from './comic.js';
 import { decode } from './share.js';
 
 const canvas = document.getElementById('game');
@@ -23,11 +26,12 @@ const g = canvas.getContext('2d', { alpha: false });
 
 export const app = {
   g, W: 720, H: 1280, k: 1, time: 0, screen: null, fade: 0, shake: 0,
-  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue, build: Workshop, editor: Editor, challenge: Challenge, duel: Duel },
+  screens: { title: Title, years: Years, play: Play, replay: Replay, paper: Paper, daily: Daily, shop: Shop, movie: Movie, comic: Comic, ending: Ending, finale: Finale, tour: Tour, lair: Lair, feats: Feats, epilogue: Epilogue, build: Workshop, editor: Editor, challenge: Challenge, duel: Duel },
 
+  // the picture closes around the last touch and opens again around `focus`, or around the middle
   go(name, args = {}) {
     if (this.next) return;
-    this.next = { name, args };
+    this.next = { name, args }; this.eye = [this.tx ?? 360, this.ty ?? this.H / 2];
   },
   mute() { save.muted = !save.muted; store(); setMuted(save.muted); },
 };
@@ -47,34 +51,37 @@ addEventListener('resize', resize);
 addEventListener('orientationchange', resize);
 
 const at = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * app.W, ((e.clientY - r.top) / r.height) * app.H]; };
-canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (!app.next) app.screen?.down?.(...at(e), e.pointerId); });
-canvas.addEventListener('pointermove', (e) => app.screen?.move?.(...at(e), e.pointerId));
+canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); [app.tx, app.ty] = at(e); try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (!app.next) app.screen?.down?.(...at(e), e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { const p = at(e); if (e.pointerType === 'mouse') [pointer.x, pointer.y] = p; app.screen?.move?.(...p, e.pointerId); });
+canvas.addEventListener('pointerleave', () => { pointer.x = pointer.y = -1; });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { unlock(); app.screen?.up?.(...at(e), e.pointerId, n === 'pointercancel'); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (e.repeat && e.code !== 'ArrowLeft') return; unlock(); if (e.code === 'KeyM') return app.mute(); if (['Space', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); app.screen?.key?.(e.code, true); });
 addEventListener('keyup', (e) => app.screen?.key?.(e.code, false));
 document.addEventListener('visibilitychange', () => hush(document.hidden));
 
-let last = 0;
+let last = 0, slow = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
   last = now;
   tick(dt);
+  // a phone that cannot keep up gets the same game with fewer lights
+  if (!quality.low && dt > 0 && app.name) { slow = Math.max(0, slow + (dt > 0.027 && dt < 0.09 ? 1 : -0.7)); if (slow > 90) quality.low = true; }
 }
 
 export function tick(dt) {
   app.time += dt;
   if (app.next) {
-    app.fade = Math.min(1, app.fade + dt * 5.5);
+    app.fade = Math.min(1, app.fade + dt * 4.2);
     if (app.fade >= 1) {
       const { name, args } = app.next;
       app.screen?.leave?.();
       app.next = null;
       app.screen = new app.screens[name](app, args);
-      app.name = name;
+      app.name = name; app.eye = app.screen.focus?.() || [360, app.H * 0.45];
     }
-  } else app.fade = Math.max(0, app.fade - dt * 4);
+  } else app.fade = Math.max(0, app.fade - dt * 2.6);
   app.shake = Math.max(0, app.shake - dt * 2.4);
   app.screen.update(dt);
   const s = app.shake * app.shake * 16;
@@ -82,7 +89,7 @@ export function tick(dt) {
   g.fillStyle = '#0a1030'; g.fillRect(-20, -20, app.W + 40, app.H + 40);
   app.screen.draw(g);
   drawNews(g, dt);
-  if (app.fade > 0) { g.fillStyle = `rgba(8,11,32,${app.fade})`; g.fillRect(-20, -20, app.W + 40, app.H + 40); }
+  if (app.fade > 0) iris(g, app.W, app.H, ...app.eye, app.next ? app.fade : app.fade ** 1.5);
 }
 
 resize();

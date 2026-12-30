@@ -3,6 +3,7 @@ import { TILE, COLS, ROWS, W, H, WATCHERS, SMOKE_STEPS, raycast, laserOn, laserS
 import { WORLDS } from '../levels.js';
 import { sprite, stamp, fit } from '../assets.js';
 import { raccoon } from '../shop.js';
+import { quality, soft, glow, glint, shadow, shine } from './glow.js';
 
 const RISE = 28; // how tall walls look
 const TAU = Math.PI * 2;
@@ -18,7 +19,14 @@ const THEME = [
   { tile: 576, a: '#b99a6d', b: '#a98c62', top: '#14424a', edge: '#1f6670', face: '#e8743b', face2: '#d8622d', trim: '#ffd166', dark: '#122a30' },
   { tile: 576, a: '#5c6b85', b: '#526079', top: '#2b2a3c', edge: '#4c4a63', face: '#8c4a3c', face2: '#7a3e32', trim: '#c9b48f', dark: '#171624' },
 ];
-const BULBS = ['#ffd166', '#ff6b57', '#5fd6c4', '#fff3d6'];
+const BULBS = ['#ffd166', '#ff6b57', '#5fd6c4', '#fff3d6'], SHINES = ['255,200,90', '255,100,80', '90,225,205', '255,240,205'];
+// the colour of the dark in every world: everything is multiplied by it, and every lamp gives something back
+const NIGHT = [[122, 122, 168], [98, 124, 178], [126, 110, 156], [104, 124, 178], [136, 108, 146], [98, 130, 172], [120, 150, 206], [114, 114, 170], [100, 122, 178]];
+// what the light of every guard looks like
+const BEAM = { dog: '255,214,120', goose: '255,170,96', owl: '120,235,215', nut: '255,128,108', beam: '255,244,214' };
+// paintings, pipes and garlands: the cells of the two sheets that belong to every world
+const DECOR = [[0, 1, 2, 8, 23], [3, 5, 23], [6, 7, 8], [9, 10, 11], [12, 13, 14, 23], [15, 16, 8], [17, 18], [19, 20], [21, 22, 23]];
+const OPEN_AIR = 7; // from this world on there is no roof
 
 const make = (w, h, k) => {
   const c = document.createElement('canvas');
@@ -27,23 +35,28 @@ const make = (w, h, k) => {
   g.scale(k, k);
   return [c, g];
 };
-// Radial gradients are slow to build every frame, so every glow is one pre-drawn sprite.
-const glowSprite = (rgb, stops) => {
-  const [c, g] = make(128, 128, 1), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, a] of stops) q.addColorStop(at, `rgba(${rgb},${a})`);
-  g.fillStyle = q; g.fillRect(0, 0, 128, 128);
-  return c;
-};
-const HOLE = glowSprite('0,0,0', [[0, 1], [0.45, 0.6], [1, 0]]);
-const WARM = glowSprite('255,170,70', [[0, 0.3], [1, 0]]);
-const GOLDEN = glowSprite('255,217,120', [[0, 0.6], [1, 0]]);
 const RAYS = (() => {
-  const [c, g] = make(120, 120, 2);
-  g.translate(60, 60); g.fillStyle = 'rgba(255,233,170,.2)';
-  for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(56, -8); g.lineTo(56, 8); g.fill(); }
+  const [c, g] = make(160, 160, 2);
+  g.translate(80, 80);
+  const q = g.createRadialGradient(0, 0, 8, 0, 0, 78); q.addColorStop(0, 'rgba(255,233,170,.42)'); q.addColorStop(1, 'rgba(255,233,170,0)');
+  g.fillStyle = q;
+  for (let i = 0; i < 9; i++) { g.rotate(TAU / 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(78, i % 2 ? -7 : -13); g.lineTo(78, i % 2 ? 7 : 13); g.fill(); }
   return c;
 })();
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// The fireworks outside. Their light comes in through the windows, and it stands still together with the clock.
+const POP = ['255,190,84', '255,104,84', '84,222,202', '255,232,184'];
+export function flashes(n) {
+  const out = [];
+  for (let i = Math.max(0, Math.floor(n / 38) - 2); i * 38 <= n; i++) {
+    const q = (n - i * 38 - hash(i, 3) * 24) / 52;
+    if (q > 0 && q < 1) out.push([POP[(hash(i, 7) * 4) | 0], Math.min(1, q * 9) * (1 - q) ** 1.6 * (q > 0.3 ? 0.78 + 0.22 * Math.sin(n * 1.1 + i) : 1), hash(i, 11)]);
+  }
+  return out;
+}
+// dust that hangs in the air and is only seen where light falls on it
+const DUST = Array.from({ length: 90 }, (_, i) => [hash(i, 1) * W, hash(i, 2) * H, 0.5 + hash(i, 3), hash(i, 4) * TAU]);
 
 export class Scene {
   constructor(L, scale) {
@@ -53,12 +66,12 @@ export class Scene {
     this.k = Math.max(1, Math.min(2, scale));
     this.th = THEME[this.world];
     this.prize = L.def.prize || `loot.${L.def.id}`;
-    this.style = this.world % 3;
     this.belts = belts(L);
-    this.lanterns = [];
+    this.lanterns = []; this.windows = []; this.decor = [];
     this.buildFloor();
     this.buildWalls();
     [this.dark, this.dg] = make(W, H, 0.5);
+    this.night = NIGHT[this.world];
   }
 
   wall(c, r) { return c < 0 || r < 0 || c >= COLS || r >= ROWS || this.L.def.map[r][c] === '#'; }
@@ -89,10 +102,16 @@ export class Scene {
         s.addColorStop(0, `rgba(10,12,36,${a})`); s.addColorStop(1, 'rgba(10,12,36,0)');
         g.fillStyle = s; g.fillRect(x, y, TILE, TILE);
       };
-      if (this.wall(q, r - 1)) side(0, y, 0, y + 34, 0.55);
-      if (this.wall(q - 1, r)) side(x, 0, x + 20, 0, 0.35);
-      if (this.wall(q + 1, r)) side(x + TILE, 0, x + TILE - 20, 0, 0.35);
+      if (this.wall(q, r - 1)) { side(0, y, 0, y + 44, 0.42); side(0, y, 0, y + 14, 0.4); }
+      if (this.wall(q - 1, r)) { side(x, 0, x + 30, 0, 0.34); side(x, 0, x + 9, 0, 0.3); }
+      if (this.wall(q + 1, r)) side(x + TILE, 0, x + TILE - 14, 0, 0.32);
     }
+    // whatever never moves throws its shadow once
+    const { L } = this;
+    for (const p of L.props) for (const q of blocks(p)) { const b = this.size(p, q); glow(g, '5,8,34', b.x + 3, b.base - 5, b.ww * 0.62, 0.62, 17); shadow(g, b.name, b.x + ((b.sp?.ax ?? 0.5) - 0.5) * b.ww, b.base - 9, b.dh, 0.4, 0.2, 0.4); }
+    for (const b of L.boxes) shadow(g, 'dev.box', b.x, b.y + 18, 58, 0.4, 0.22, 0.36);
+    for (const b of L.levers) glow(g, '5,8,34', b.x, b.y + 16, 30, 0.6, 13);
+    for (const h of [L.start, L.exit]) glow(g, '5,8,34', h.x, h.y + 8, 44, 0.75, 30);
     this.floor = c;
   }
 
@@ -125,30 +144,86 @@ export class Scene {
       for (let q = 0; q < COLS; q++) {
         if (!this.wall(q, r)) { run = 0; continue; }
         const x = q * TILE, open = r + 1 < ROWS && !this.wall(q, r + 1);
-        g.fillStyle = t.top;
-        g.fillRect(x, 0, TILE + 0.5, TILE + (open ? 0 : RISE));
-        g.fillStyle = `rgba(255,255,255,${0.02 + hash(q, r + 9) * 0.035})`;
-        g.fillRect(x + 3, 3, TILE - 6, TILE - 6);
-        g.fillStyle = t.edge;
-        if (!this.wall(q, r - 1)) g.fillRect(x, 0, TILE + 0.5, 5);
-        if (!this.wall(q - 1, r)) g.fillRect(x, 0, 4, TILE);
-        if (!this.wall(q + 1, r)) g.fillRect(x + TILE - 4, 0, 4, TILE);
+        this.crown(g, x, q, r, TILE + (open ? 0 : RISE));
+        const rim = (a, b, w, h) => { g.fillStyle = t.edge; g.fillRect(a, b, w, h); };
+        if (!this.wall(q, r - 1)) { rim(x, 0, TILE + 0.5, 6); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, 0, TILE + 0.5, 2); }
+        if (!this.wall(q - 1, r)) { rim(x, 0, 5, TILE); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x, 0, 2, TILE); }
+        if (!this.wall(q + 1, r)) { rim(x + TILE - 5, 0, 5, TILE); g.fillStyle = 'rgba(6,8,30,.25)'; g.fillRect(x + TILE - 2, 0, 2, TILE); }
         if (!open) continue;
-        const y = TILE;
-        g.fillStyle = t.face; g.fillRect(x, y, TILE + 0.5, RISE);
-        g.fillStyle = t.face2;
-        if (this.style === 0) { g.fillRect(x + 12, y, 12, RISE); g.fillRect(x + 36, y, 12, RISE); }
-        else if (this.style === 1) { g.fillRect(x + 6, y + 7, TILE - 12, RISE - 16); }
-        else for (let i = 0; i < 3; i++) { g.fillRect(x + ((i % 2) * 24), y + i * 11, 23, 10); }
-        g.fillStyle = t.trim; g.fillRect(x, y - 3, TILE + 0.5, 5);
-        g.fillStyle = t.dark; g.fillRect(x, y + RISE - 6, TILE + 0.5, 6);
-        const s = g.createLinearGradient(0, y, 0, y + RISE);
-        s.addColorStop(0, 'rgba(10,12,36,0)'); s.addColorStop(1, 'rgba(10,12,36,.38)');
-        g.fillStyle = s; g.fillRect(x, y, TILE + 0.5, RISE);
-        if (run++ % 4 === 1 && q > 0 && q < COLS - 1) this.lanterns.push({ x: x + 24, y: r * TILE + 22, base: (r + 1) * TILE });
+        this.face(g, x, q, r);
+        const n = run++, mid = q > 0 && q < COLS - 1;
+        if (n % 4 === 1 && mid) this.lanterns.push({ x: x + 24, y: r * TILE + 22, base: (r + 1) * TILE, p: hash(q, r) * 9 });
+        if (n % 4 === 3 && mid) {
+          if (r === 0 && this.world < OPEN_AIR) { this.pane(g, x + 24); this.windows.push(this.shaft4(q)); }
+          else this.decor.push({ x: x + 24, base: (r + 1) * TILE, n: Math.floor(hash(q + 5, r + 2) * 97) });
+        }
       }
       this.rows.push(c);
     }
+  }
+
+  // the top of a wall, seen from above: boards, blocks or snow
+  crown(g, x, q, r, h) {
+    const t = this.th, boards = [1, 0, 1, 0, 1, 0, 0, 1, 0][this.world];
+    g.fillStyle = t.top; g.fillRect(x, 0, TILE + 0.5, h);
+    const step = boards ? 12 : 24;
+    for (let y = 0, i = 0; y < h; y += step, i++) {
+      const odd = (i + r * (TILE / step)) % 2, cut = boards ? hash(q * 3 + i, r) * TILE : odd ? 0 : TILE / 2, v = hash(q + i * 7, r * 5 + 1);
+      g.fillStyle = v > 0.5 ? `rgba(255,240,220,${(v - 0.5) * 0.1})` : `rgba(4,6,28,${(0.5 - v) * 0.3})`; g.fillRect(x, y, TILE + 0.5, Math.min(step, h - y));
+      g.fillStyle = 'rgba(4,6,28,.3)'; g.fillRect(x, y, TILE + 0.5, 1.5);
+      g.fillStyle = 'rgba(255,240,220,.05)'; g.fillRect(x, y + 1.5, TILE + 0.5, 1.5);
+      g.fillStyle = 'rgba(4,6,28,.26)'; if (!boards || v > 0.6) g.fillRect(x + cut, y, 1.5, Math.min(step, h - y));
+    }
+  }
+
+  // the side of a wall that looks at us
+  face(g, x, q, r) {
+    const t = this.th, y = TILE, w = TILE + 0.5, low = y + RISE - 6;
+    g.fillStyle = t.face; g.fillRect(x, y, w, RISE);
+    const dark = (a) => `rgba(6,8,30,${a})`, light = (a) => `rgba(255,246,224,${a})`;
+    if (this.world === 0 || this.world === 7) { // painted boards
+      for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? t.face2 : light(0.05); g.fillRect(x + i * 12, y, 12, RISE); g.fillStyle = dark(0.22); g.fillRect(x + i * 12, y, 1.2, RISE); }
+    } else if (this.world === 1 || this.world === 5) { // panels with a golden line
+      g.fillStyle = t.face2; g.fillRect(x + 5, y + 5, TILE - 10, RISE - 14); g.strokeStyle = t.trim; g.globalAlpha = 0.55; g.lineWidth = 1.2; g.strokeRect(x + 7, y + 7, TILE - 14, RISE - 18); g.globalAlpha = 1;
+      g.fillStyle = light(0.12); g.fillRect(x + 5, y + 5, TILE - 10, 1.5);
+    } else if (this.world === 6) { // blocks of ice
+      for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) { const a = x + k * 24 + (i ? 12 : 0), b = y + i * 13; g.fillStyle = hash(q * 2 + k, r + i) > 0.5 ? t.face2 : light(0.22); g.fillRect(Math.min(a, x + TILE - 12), b, 23, 12); g.strokeStyle = light(0.7); g.lineWidth = 1.4; g.beginPath(); g.moveTo(a + 4, b + 8); g.lineTo(a + 9, b + 3); g.stroke(); }
+    } else { // bricks
+      for (let i = 0; i < 4; i++) for (let k = -1; k < 3; k++) {
+        const a = x + k * 20 + (i % 2) * 10 + ((q * 8) % 20), b = y + 1 + i * 7, v = hash(q * 3 + k, r * 4 + i), a0 = Math.max(x, a), a1 = Math.min(x + w, a + 18.6);
+        if (a1 <= a0) continue;
+        g.fillStyle = v > 0.66 ? light(0.09) : v < 0.33 ? dark(0.13) : t.face2; g.fillRect(a0, b, a1 - a0, 5.8);
+      }
+    }
+    // light from above, dirt from below
+    const s = g.createLinearGradient(0, y, 0, y + RISE); s.addColorStop(0, light(0.16)); s.addColorStop(0.3, light(0)); s.addColorStop(1, dark(0.5));
+    g.fillStyle = s; g.fillRect(x, y, w, RISE);
+    g.fillStyle = t.trim; g.fillRect(x, y - 4, w, 6); g.fillStyle = light(0.5); g.fillRect(x, y - 4, w, 1.6); g.fillStyle = dark(0.35); g.fillRect(x, y + 2, w, 2.4);
+    g.fillStyle = t.dark; g.fillRect(x, low, w, 6); g.fillStyle = light(0.14); g.fillRect(x, low, w, 1.3);
+    // snow on everything that stands outside
+    if (this.world === 6 || this.world === 8) {
+      g.fillStyle = '#dcebfb'; g.beginPath(); g.moveTo(x, y - 4);
+      for (let i = 0; i < 4; i++) g.quadraticCurveTo(x + i * 12 + 6, y + 1 + hash(q * 4 + i, r) * 6, x + i * 12 + 12.2, y - 3);
+      g.lineTo(x + w, y - 9); for (let i = 3; i >= 0; i--) g.quadraticCurveTo(x + i * 12 + 6, y - 13 - hash(q * 4 + i, r + 3) * 3, x + i * 12, y - 9);
+      g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x, y - 10, w, 2.4);
+    }
+  }
+
+  // a small arched window in the outer wall, blue with moonlight
+  pane(g, x) {
+    const y = TILE + RISE - 8, w = 17, top = TILE - 14;
+    const arch = (o) => { g.beginPath(); g.moveTo(x - w - o, y + o); g.lineTo(x - w - o, top + 10); g.quadraticCurveTo(x - w - o, top - o, x, top - o); g.quadraticCurveTo(x + w + o, top - o, x + w + o, top + 10); g.lineTo(x + w + o, y + o); g.fill(); };
+    g.fillStyle = '#141b34'; arch(5); g.fillStyle = this.th.trim; arch(3.4); g.fillStyle = '#0d1a44'; arch(0);
+    const s = g.createLinearGradient(0, top, 0, y); s.addColorStop(0, '#2d5fae'); s.addColorStop(1, '#a9d4ff'); g.fillStyle = s; arch(-1.5);
+    g.strokeStyle = this.th.trim; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, top); g.lineTo(x, y); g.moveTo(x - w, (top + y) / 2 + 3); g.lineTo(x + w, (top + y) / 2 + 3); g.stroke();
+    g.fillStyle = '#eef7ff'; g.beginPath(); g.ellipse(x, y + 2, w + 4, 3.4, 0, 0, TAU); g.fill();
+  }
+
+  // where the light of a window lands: as far as the floor goes
+  shaft4(q) {
+    let n = 1; while (n < 5 && !this.wall(q, n) && !this.wall(q + 1, n)) n++;
+    const x = q * TILE + 24, len = Math.min(150, (n - 1) * TILE - 8), lean = len * 0.36;
+    return { x, len, side: hash(q, 5), parts: [[-17, -2], [2, 17]].map(([a, b]) => [x + a, TILE, x + b, TILE, x + b + lean + 5, TILE + len, x + a + lean - 5, TILE + len]) };
   }
 
   // --------------------------------------------------------------------------------- one frame
@@ -158,9 +233,11 @@ export class Scene {
     g.drawImage(this.floor, 0, 0, W, H);
     this.ground(g, v);
 
-    const list = [];
+    const list = [], near = (x, y) => { let best = null, far = 1e9; for (const n of this.lanterns) { const q = Math.hypot(n.x - x, n.base - y); if (q < far) { far = q; best = n; } } return best && far < 320 ? [Math.max(-0.6, Math.min(0.6, (x - best.x) / 150)), y > best.base ? 0.2 + Math.min(0.2, far / 900) : 0.14] : [0.4, 0.24]; };
+    this.near = near;
     this.rows.forEach((c, r) => { if (L.def.map[r].includes('#')) list.push([(r + 1) * TILE - 2, () => g.drawImage(c, 0, r * TILE - (r === ROWS - 1 ? 0 : RISE), W, TILE + RISE)]); });
-    for (const n of this.lanterns) list.push([n.base - 1, () => stamp(g, 'dev.lantern', n.x, n.y + 14, 30)]);
+    for (const n of this.lanterns) list.push([n.base - 1, () => stamp(g, 'dev.lantern', n.x, n.y + 14, 30, { rot: Math.sin(v.time * 1.3 + n.p) * 0.05 })]);
+    for (const n of this.decor) if (this.picture(n.n)) list.push([n.base - 1, () => stamp(g, this.picture(n.n), n.x, n.base - 5, 50)]);
     for (const p of L.props) this.prop(g, p, list, v);
     L.doors.forEach((d, i) => this.door(g, d, i, list, v));
     for (const b of L.boxes) {
@@ -174,9 +251,9 @@ export class Scene {
     for (const l of L.lasers) for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) list.push([y + TILE / 2, () => this.emitter(g, x, y, !s.lever && laserOn(l, s.n))]);
     for (const l of L.levers) list.push([l.y + 14, () => this.lever(g, l, s)]);
     for (const q of L.vents) list.push([q.y + TILE / 2 + 2, () => this.vent(g, q)]);
-    if (capLeft(L, s)) for (const q of L.caps) list.push([q.y + 8, () => { g.drawImage(GOLDEN, q.x - 40, q.y - 50, 80, 80); stamp(g, 'dev.cap', q.x, q.y + 16 + Math.sin(v.time * 3) * 3, 44); }]);
+    if (capLeft(L, s)) for (const q of L.caps) list.push([q.y + 8, () => { glow(g, '255,217,120', q.x, q.y - 10, 44, 0.5); stamp(g, 'dev.cap', q.x, q.y + 16 + Math.sin(v.time * 3) * 3, 44); }]);
     for (const o of L.loots) if (!(s.loot & o.bit)) list.push([o.y + 8, () => this.loot(g, o, v)]);
-    if (!s.key) for (const k of L.keys) list.push([k.y + 8, () => stamp(g, 'dev.key', k.x, k.y + 14 + Math.sin(v.time * 3) * 3, 38)]);
+    if (!s.key) for (const k of L.keys) list.push([k.y + 8, () => { glow(g, '255,217,120', k.x, k.y - 6, 40, 0.5); stamp(g, 'dev.key', k.x, k.y + 14 + Math.sin(v.time * 3) * 3, 38, { rot: Math.sin(v.time * 1.7) * 0.12 }); glint(g, k.x + 9, k.y - 16, 15, Math.sin(v.time * 2.1 + 1) * 4 - 3); }]);
     if (L.conga) this.dancers(g, v, list);
     for (const u of L.covers) list.push([u.y + 72, () => this.parasol(g, u, v)]);
     s.g.forEach((q, i) => {
@@ -323,21 +400,10 @@ export class Scene {
   }
 
   prop(g, p, list) {
-    const name = `${this.id}.${p.kind}`, sp = sprite(name);
-    const tall = p.h > p.w && p.w === 1;
-    const cells = tall ? Array.from({ length: p.h }, (_, i) => ({ c: p.c, r: p.r + i, w: 1, h: 1 })) : [p];
-    for (const q of cells) {
-      const x = (q.c + q.w / 2) * TILE, base = (q.r + q.h) * TILE, w = q.w * TILE;
+    for (const q of blocks(p)) {
+      const { name, sp, x, base, w, dh, ww } = this.size(p, q);
       list.push([base - 6, () => {
-        g.fillStyle = 'rgba(8,10,32,.35)';
-        g.beginPath(); g.ellipse(x, base - 5, w * 0.54, 12, 0, 0, TAU); g.fill();
-        if (sp) {
-          const dw = w * (q.w === 1 ? 1.22 : 1.08);
-          const dh = Math.min((dw * sp.h) / sp.w, q.h * TILE + 92);
-          const ww = (dh * sp.w) / sp.h;
-          g.drawImage(sp.img, x - ww / 2, base + 2 - dh, ww, dh);
-          return;
-        }
+        if (sp) return g.drawImage(sp.img, x - ww / 2, base + 2 - dh, ww, dh);
         const h = q.h * TILE, t = this.th;
         g.fillStyle = t.dark; g.beginPath(); g.roundRect(x - w / 2 + 1, base - h - 14, w - 2, h + 12, 9); g.fill();
         g.fillStyle = t.edge; g.beginPath(); g.roundRect(x - w / 2 + 4, base - h - 11, w - 8, h - 6, 7); g.fill();
@@ -346,6 +412,16 @@ export class Scene {
       }]);
     }
   }
+
+  size(p, q) {
+    const name = `${this.id}.${p.kind}`, sp = sprite(name), w = q.w * TILE, x = (q.c + q.w / 2) * TILE, base = (q.r + q.h) * TILE;
+    if (!sp) return { name, sp, x, base, w, dh: w, ww: w };
+    const dw = w * (q.w === 1 ? 1.22 : 1.08), dh = Math.min((dw * sp.h) / sp.w, q.h * TILE + 92);
+    return { name, sp, x, base, w, dh, ww: (dh * sp.w) / sp.h };
+  }
+
+  // what hangs on the walls of this world, once it is painted
+  picture(n) { const own = DECOR[this.world], name = `decor.${own[n % own.length]}`; return sprite(name) ? name : null; }
 
   door(g, d, i, list, v) {
     const { s } = v, open = d.type === 'key' ? s.key : s.plate > s.n;
@@ -386,12 +462,18 @@ export class Scene {
   }
 
   loot(g, o, v) {
-    const bob = Math.sin(v.time * 2.6 + o.x) * 4, big = o.kind === 'treasure';
-    const r = big ? 58 : 36;
-    g.drawImage(GOLDEN, o.x - r, o.y - 14 - r, r * 2, r * 2);
-    if (big) { g.save(); g.translate(o.x, o.y - 16); g.rotate(v.time * 0.5); g.drawImage(RAYS, -60, -60, 120, 120); g.restore(); }
+    const bob = Math.sin(v.time * 2.6 + o.x) * 4, big = o.kind === 'treasure', name = big ? this.prize : `dev.${o.kind}`, h = big ? 68 : 40;
+    glow(g, '5,8,34', o.x, o.y + 15, (big ? 30 : 20) - bob, 0.6, big ? 11 : 8);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    glow(g, '255,205,110', o.x, o.y - 14, big ? 74 : 44, 0.42 + Math.sin(v.time * 2.2 + o.x) * 0.06);
+    if (big) { g.translate(o.x, o.y - 18); g.rotate(v.time * 0.35); g.drawImage(RAYS, -76, -76, 152, 152); g.rotate(v.time * -0.8); g.drawImage(RAYS, -56, -56, 112, 112); }
+    g.restore();
     if (big && this.L.def.deliver) return this.stand(g, o, false, v);
-    stamp(g, big ? this.prize : `dev.${o.kind}`, o.x, o.y + 14 + bob, big ? 66 : 40);
+    const y = o.y + 14 + bob, s = sprite(name);
+    stamp(g, name, o.x, y, h, { rot: Math.sin(v.time * 1.3 + o.y) * (big ? 0.05 : 0.08) });
+    if (big && s) { const w = (h * s.w) / (s.u || s.h); shine(g, name, o.x, y - h / 2, w, h, (v.time * 0.55) % 2.2); }
+    // a glint wanders over it
+    for (let i = 0; i < (big ? 2 : 1); i++) { const q = v.time * 0.62 + i * 0.5 + hash(o.x, o.y), k = Math.floor(q), a = Math.sin((q - k) * Math.PI) * 2.4 - 1.1; glint(g, o.x + (hash(k, o.x) - 0.5) * h * 0.8, y - h * (0.25 + hash(k, o.y) * 0.6), big ? 17 : 11, a, v.time * 0.6); }
   }
 
   // the place where the ball belongs
@@ -401,7 +483,17 @@ export class Scene {
     if (full) stamp(g, 'loot.2026', o.x, o.y - 6, 78);
   }
 
-  body(g, x, y, r) { g.fillStyle = 'rgba(8,10,32,.42)'; g.beginPath(); g.ellipse(x, y + 12, r, r * 0.45, 0, 0, TAU); g.fill(); }
+  body(g, x, y, r) { glow(g, '5,8,34', x, y + 12, r * 1.5, 0.78, r * 0.66); }
+
+  // a standing figure: its shadow falls away from the nearest lamp, and ice shows it upside down
+  figure(g, name, x, y, h, opt = {}) {
+    if (!quality.low) {
+      const [dx, dy] = this.near ? this.near(x, y) : [0.4, 0.24];
+      shadow(g, name, x, y - 3, h, dx, dy, 0.32, opt.flip);
+      const { ice } = this.L, c = Math.floor(x / TILE), r = Math.floor((y - 8) / TILE);
+      if (ice?.[r * COLS + c]) stamp(g, name, x, y - 2, h, { ...opt, sy: -0.8, alpha: 0.16 });
+    }
+  }
 
   thief(g, who, x, y, v, ghost) {
     const { s } = v, small = who === 'ferret', size = small ? 78 : 96, y0 = y + 17;
@@ -412,9 +504,12 @@ export class Scene {
       const run = v.moving, beat = small ? 5 : 7, k = Math.floor(s.n / beat) % 2, sway = run ? Math.sin((s.n / beat) * Math.PI) : 0;
       const side = Math.abs(dx) > Math.abs(dy) * 0.8, breathe = run ? 0 : Math.sin(v.time * 3) * 0.015;
       pose = (side ? 'run_r' : dy < 0 ? 'run_u' : 'run_d') + (run ? k : 0);
-      lift = Math.abs(sway) * 5;
-      opt = { flip: side && dx < 0, rot: sway * 0.07, sy: 1 + breathe, sx: 1 - breathe };
+      lift = Math.abs(sway) * 6;
+      // he stretches in the air and gets a little flatter with every step
+      const squash = run ? (Math.abs(sway) - 0.5) * 0.09 : 0, lean = run && side ? (dx < 0 ? -0.07 : 0.07) : 0;
+      opt = { flip: side && dx < 0, rot: sway * 0.06 + lean, sy: 1 + breathe + squash, sx: 1 - breathe - squash * 0.7 };
     }
+    if (!ghost) this.figure(g, small ? `${who}.${pose}` : `raccoon.${pose}`, x, y0, size, opt);
     if (small) return stamp(g, `${who}.${pose}`, x, y0 - lift, size, opt);
     // the cap flickers before it stops working
     raccoon(g, pose, x, y0 - lift, size, opt, { cap: s.n < s.cap && (s.cap - s.n > 45 || Math.floor(s.n / 5) % 2 === 1) });
@@ -427,25 +522,27 @@ export class Scene {
   guard(g, type, x, y, q, v, i) {
     const dir = Math.cos(q.a), up = Math.sin(q.a);
     this.body(g, x, y, type === 'owl' ? 17 : 24);
+    const show = (name, yy, hh, o = {}) => { this.figure(g, name, x, y + 16, hh, o); stamp(g, name, x, yy, hh, o); };
     const who = type === 'dog' ? 'bulldog' : type === 'nut' ? 'nutcracker' : type, h = type === 'dog' ? 100 : type === 'goose' ? 86 : type === 'nut' ? 104 : 92;
     if (v.party) {
       const j = Math.abs(Math.sin(v.time * 6 + i)) * 14;
-      return stamp(g, type === 'owl' ? 'owl.alert' : `${who}.party`, x, y + 16 - j, h);
+      return show(type === 'owl' ? 'owl.alert' : `${who}.party`, y + 16 - j, h, { sy: 1 + (j - 7) * 0.006, sx: 1 - (j - 7) * 0.005 });
     }
     const spotted = v.s.by && v.s.by.guard === i && v.s.status === 'caught';
     if (spotted) {
-      stamp(g, `${who}.alert`, x, y + 16 - Math.abs(Math.sin(v.time * 14)) * 6, h, { flip: v.s.x < x });
+      const j = Math.abs(Math.sin(v.time * 14)); show(`${who}.alert`, y + 16 - j * 7, h * 1.06, { flip: v.s.x < x, sy: 1 + (j - 0.5) * 0.1, sx: 1 - (j - 0.5) * 0.08 });
     } else if (type === 'owl') {
       const side = Math.abs(dir) > 0.6;
-      stamp(g, side ? 'owl.right' : up < 0 ? 'owl.back' : 'owl.front', x, y + 16, h, { flip: side && dir < 0 });
+      const b = Math.sin(v.time * 2.4 + i) * 0.018; show(side ? 'owl.right' : up < 0 ? 'owl.back' : 'owl.front', y + 16, h, { flip: side && dir < 0, sy: 1 + b, sx: 1 - b });
     } else {
       const rate = type === 'goose' ? 6 : type === 'nut' ? 30 : 11, k = Math.floor(v.s.n / rate) % 2, sway = q.walk ? Math.sin((v.s.n / rate) * Math.PI) : 0;
       const side = Math.abs(dir) > 0.6, pose = side ? 'run_r' : up < 0 ? 'run_u' : 'run_d';
-      stamp(g, `${who}.${pose}${q.walk ? k : 0}`, x, y + 16 - Math.abs(sway) * 4, h, { flip: side && dir < 0, rot: sway * 0.05 });
+      const b = q.walk ? (Math.abs(sway) - 0.5) * 0.06 : Math.sin(v.time * 2.2 + i * 2) * 0.014;
+      show(`${who}.${pose}${q.walk ? k : 0}`, y + 16 - Math.abs(sway) * 5, h, { flip: side && dir < 0, rot: sway * 0.05, sy: 1 + b, sx: 1 - b });
     }
     if (this.L.guards[i].key && !v.s.key) {
       const kx = x - dir * 17, ky = y + 2 + Math.sin(v.time * 8) * 2;
-      g.drawImage(GOLDEN, kx - 26, ky - 30, 52, 52);
+      glow(g, '255,217,120', kx, ky - 4, 30, 0.6);
       stamp(g, sprite('dev.keyring') ? 'dev.keyring' : 'dev.key', kx, ky + 8, 32, { rot: Math.sin(v.time * 6) * 0.25 });
     }
     // in uniform the raccoon gets a salute instead of an alarm
@@ -474,51 +571,90 @@ export class Scene {
   }
 
   light(g, v) {
-    const { L } = this, { s } = v, d = this.dg, lit = v.lights || 0;
+    const { L } = this, { s } = v, d = this.dg, lit = v.lights || 0, n = v.party ? v.time * 60 : s.n, pops = flashes(n), open = this.world >= OPEN_AIR;
     const cones = v.party ? [] : s.g.map((q, i) => {
       const o = v.p ? v.p.g[i] : q, x = o.x + (q.x - o.x) * v.f, y = o.y + (q.y - o.y) * v.f, type = L.guards[i].type;
-      return { x, y, type, pts: this.cone(type, x, y, q.a, s), hot: s.by && s.by.guard === i };
+      return { x, y, a: q.a, type, pts: this.cone(type, x, y, q.a, s), hot: s.by && s.by.guard === i };
     });
+    const flick = (p) => 1 + Math.sin(v.time * 9 + p) * 0.03 + Math.sin(v.time * 23 + p * 3) * 0.025;
     if (lit < 1) {
-      d.globalCompositeOperation = 'source-over';
-      d.clearRect(0, 0, W, H);
-      d.fillStyle = `rgba(9,14,52,${0.42 * (1 - lit)})`;
-      d.fillRect(0, 0, W, H);
-      d.globalCompositeOperation = 'destination-out';
-      const glow = (x, y, r, a) => { d.globalAlpha = a; d.drawImage(HOLE, x - r, y - r, r * 2, r * 2); d.globalAlpha = 1; };
-      if (s.status !== 'gone' && !s.out) glow(s.x, s.y - 16, 185, 0.95);
-      if (s.p && !s.p.home && !s.p.safe) glow(s.p.x, s.p.y - 12, 150, 0.95);
-      for (const n of this.lanterns) glow(n.x, n.y + 14, 92 + Math.sin(v.time * 7 + n.x) * 4, 0.72);
-      for (const o of L.loots) if (!(s.loot & o.bit)) glow(o.x, o.y - 10, o.kind === 'treasure' ? 110 : 66, 0.8);
-      if (!s.key) for (const k of L.keys) glow(k.x, k.y, 66, 0.8);
-      for (const p of [...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes]) glow(p.x, p.y, 58, 0.55);
-      for (const u of L.covers) glow(u.x, u.y - 10, 84, 0.7);
-      if (L.conga && !v.party) for (const [x, y] of L.conga[Math.min(s.n, L.conga.length - 1)]) glow(x, y - 14, 74, 0.7);
-      glow(L.exit.x, L.exit.y, 80, 0.7);
+      // one picture made of light alone; the whole room is multiplied by it
+      d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1;
+      d.fillStyle = `rgb(${this.night.map((c) => Math.round(c + (255 - c) * lit)).join()})`; d.fillRect(0, 0, W, H);
+      d.globalCompositeOperation = 'lighter';
+      if (open) for (const [rgb, a, x] of pops) { d.globalAlpha = a * 0.16; d.fillStyle = `rgb(${rgb})`; d.fillRect(0, 0, W, H); d.globalAlpha = 1; glow(d, rgb, x * W, -20, 520, a * 0.55); }
+      for (const w of this.windows) { this.panes(d, w, '120,160,255', 0.5); for (const [rgb, a, x] of pops) this.panes(d, w, rgb, a * (0.55 + 0.45 * Math.abs(x - w.side))); }
+      const lamp = (rgb, x, y, r, a) => glow(d, rgb, x, y, r, a);
+      if (s.status !== 'gone' && !s.out) lamp('255,240,220', s.x, s.y - 16, 215, 0.8);
+      if (s.p && !s.p.home && !s.p.safe) lamp('225,255,248', s.p.x, s.p.y - 12, 175, 0.8);
+      for (const q of this.lanterns) lamp('255,176,96', q.x, q.y + 22, 150 * flick(q.p), 0.85);
+      for (const o of L.loots) if (!(s.loot & o.bit)) lamp('255,214,130', o.x, o.y - 10, o.kind === 'treasure' ? 150 : 88, 0.72);
+      if (!s.key) for (const k of L.keys) lamp('255,214,130', k.x, k.y, 88, 0.72);
+      for (const p of [...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes]) lamp('215,225,255', p.x, p.y, 78, 0.45);
+      for (const u of L.covers) lamp('255,225,200', u.x, u.y - 10, 110, 0.6);
+      if (L.conga && !v.party) for (const [x, y] of L.conga[Math.min(s.n, L.conga.length - 1)]) lamp('255,225,190', x, y - 14, 96, 0.55);
+      lamp('255,214,140', L.exit.x, L.exit.y, s.loot & 4 ? 130 : 96, s.loot & 4 ? 0.8 : 0.5);
+      const beat = Math.floor(n / 30);
+      for (let i = 1; i < 30; i += 3) if ((i + beat) % 2 === 0) lamp(SHINES[i % 4], 12 + i * 24, 44, 70, 0.4);
       for (const c of cones) {
-        if (c.type !== 'beam') glow(c.x, c.y - 14, 62, 0.8);
+        const rgb = c.hot ? '255,120,100' : BEAM[c.type] || BEAM.dog;
+        if (c.type !== 'beam') lamp(rgb, c.x, c.y - 14, 84, 0.6);
         const r = WATCHERS[c.type].range * L.mod.sight, q = d.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
-        q.addColorStop(0, 'rgba(0,0,0,.9)'); q.addColorStop(0.8, 'rgba(0,0,0,.65)'); q.addColorStop(1, 'rgba(0,0,0,.4)');
+        q.addColorStop(0, `rgba(${rgb},.85)`); q.addColorStop(0.75, `rgba(${rgb},.58)`); q.addColorStop(1, `rgba(${rgb},.4)`);
         d.fillStyle = q; this.poly(d, c); d.fill();
       }
-      g.drawImage(this.dark, 0, 0, W, H);
+      if (!v.party && !s.lever) for (const l of L.lasers) if (laserOn(l, s.n)) for (let i = 0; i <= 6; i++) lamp('255,60,40', l.x1 + ((l.x2 - l.x1) * i) / 6, l.y1 + ((l.y2 - l.y1) * i) / 6 - 8, 60, 0.5);
+      g.save(); g.globalCompositeOperation = 'multiply'; g.drawImage(this.dark, 0, 0, W, H); g.restore();
     }
     g.save();
     g.globalCompositeOperation = 'lighter';
+    for (const w of this.windows) { this.panes(g, w, '120,165,255', 0.1 * (1 - lit)); for (const [rgb, a] of pops) this.panes(g, w, rgb, a * 0.3); }
+    if (open) for (const [rgb, a, x] of pops) glow(g, rgb, x * W, -40, 420, a * 0.2);
     for (const c of cones) {
       const r = WATCHERS[c.type].range * L.mod.sight, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
       if (c.type === 'beam') { this.shaft(g, c, r, v); continue; }
-      const rgb = c.hot ? '255,60,40' : c.type === 'owl' ? '120,235,215' : c.type === 'goose' ? '255,150,70' : c.type === 'nut' ? '255,110,95' : '255,205,95';
-      q.addColorStop(0, `rgba(${rgb},.6)`); q.addColorStop(0.7, `rgba(${rgb},.26)`); q.addColorStop(1, `rgba(${rgb},.14)`);
+      const rgb = c.hot ? '255,60,40' : BEAM[c.type] || BEAM.dog, f = flick(c.x * 0.01 + c.y);
+      q.addColorStop(0, `rgba(${rgb},${0.42 * f})`); q.addColorStop(0.3, `rgba(${rgb},${0.24 * f})`); q.addColorStop(0.8, `rgba(${rgb},.15)`); q.addColorStop(1, `rgba(${rgb},.1)`);
       g.fillStyle = q; this.poly(g, c); g.fill();
-      g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 2; g.stroke();
+      // the middle of the beam is hotter than its edges
+      const n = c.pts.length / 2, a = Math.round(n * 0.24) * 2;
+      g.fillStyle = q; g.globalAlpha = 0.38; g.beginPath(); g.moveTo(c.x, c.y); for (let i = a; i < c.pts.length - a; i += 2) g.lineTo(c.pts[i], c.pts[i + 1]); g.closePath(); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = `rgba(${rgb},.42)`; g.lineWidth = 1.8; this.poly(g, c); g.stroke();
+      const lx = c.x + Math.cos(c.a) * 15, ly = c.y + Math.sin(c.a) * 11 - 6;
+      glow(g, rgb, lx, ly, 24, 0.7 * f); glow(g, '255,255,240', lx, ly, 10, 0.9); glow(g, rgb, lx, ly, 62, 0.3, 4);
     }
-    for (const n of this.lanterns) {
-      g.drawImage(WARM, n.x - 70, n.y - 70, 140, 140);
-    }
+    if (!quality.low && lit < 1) this.dust(g, v, cones);
+    for (const q of this.lanterns) { const f = flick(q.p); glow(g, '255,160,70', q.x, q.y + 2, 84 * f, 0.34 * (1 - lit * 0.6)); glow(g, '255,225,160', q.x, q.y - 4, 20 * f, 0.75); }
     for (const l of L.lasers) this.beam(g, l, s, v);
+    if (v.party) for (let i = 0; i < 7; i++) { const a = v.time * (0.7 + i * 0.13) + i * 1.9; glow(g, SHINES[i % 4], W / 2 + Math.cos(a) * 270, H / 2 + Math.sin(a * 1.3) * 380, 150, 0.4, 96); }
     g.restore();
     this.bulbs(g, v);
+  }
+
+  // moonlight, or the flash of a firework, on the floor under a window
+  panes(g, w, rgb, a) {
+    if (a <= 0.01 || w.len < 30) return;
+    const q = g.createLinearGradient(0, TILE, 0, TILE + w.len); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(0.5, `rgba(${rgb},${a * 0.55})`); q.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = q;
+    for (const p of w.parts) { g.beginPath(); for (let i = 0; i < 8; i += 2) g.lineTo(p[i], p[i + 1]); g.fill(); }
+    glow(g, rgb, w.x, TILE - 12, 40, a * 0.7, 30);
+  }
+
+  dust(g, v, cones) {
+    g.fillStyle = '#fff4d8';
+    for (const [x0, y0, z, p] of DUST) {
+      const x = (x0 + v.time * 7 * z + Math.sin(v.time * 0.6 + p) * 16) % W, y = (y0 + Math.sin(v.time * 0.45 * z + p) * 20 + H) % H;
+      let a = 0;
+      for (const c of cones) {
+        if (c.type === 'beam') continue;
+        const dx = x - c.x, dy = y - c.y, far = Math.hypot(dx, dy), { half, range } = WATCHERS[c.type]; if (far > range * this.L.mod.sight || far < 8) continue;
+        const b = Math.atan2(Math.sin(Math.atan2(dy, dx) - c.a), Math.cos(Math.atan2(dy, dx) - c.a)); if (Math.abs(b) > half) continue;
+        const i = Math.round(((b + half) / (2 * half)) * (c.pts.length / 2 - 1)) * 2; if (Math.hypot(c.pts[i] - c.x, c.pts[i + 1] - c.y) > far) a = Math.max(a, 0.85 - (far / range) * 0.5);
+      }
+      if (!a) for (const w of this.windows) if (y > TILE && y < TILE + w.len && Math.abs(x - w.x - (y - TILE) * 0.36) < 22) a = 0.4;
+      if (a) { g.globalAlpha = a * (0.55 + 0.45 * Math.sin(v.time * 1.7 * z + p)); g.beginPath(); g.arc(x, y, 1 + z * 0.9, 0, TAU); g.fill(); }
+    }
+    g.globalAlpha = 1;
   }
 
   // a searchlight: a bright pool on the ground and a faint shaft up into the night
@@ -542,24 +678,34 @@ export class Scene {
     const live = !v.party && !s.lever, on = live && laserOn(l, s.n), soon = live && laserSoon(l, s.n), y = -14;
     if (!on && !soon) return;
     const line = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(l.x1, l.y1 + y); g.lineTo(l.x2, l.y2 + y); g.stroke(); };
-    if (on) { line(20 + Math.sin(v.time * 30) * 3, 'rgba(255,40,30,.28)'); line(8, 'rgba(255,60,40,.7)'); line(3, 'rgba(255,220,200,1)'); }
-    else line(2, `rgba(255,80,60,${0.25 + 0.25 * Math.sin(v.time * 40)})`);
+    g.lineCap = 'round';
+    if (!on) { line(2, `rgba(255,80,60,${0.25 + 0.25 * Math.sin(v.time * 40)})`); g.lineCap = 'butt'; return; }
+    const f = 1 + Math.sin(v.time * 30) * 0.12;
+    line(34 * f, 'rgba(255,40,30,.12)'); line(18 * f, 'rgba(255,40,30,.24)'); line(8, 'rgba(255,60,40,.75)'); line(3, 'rgba(255,230,210,1)');
+    for (const [x, yy] of [[l.x1, l.y1], [l.x2, l.y2]]) { glow(g, '255,70,50', x, yy + y, 40 * f, 0.9); glow(g, '255,235,215', x, yy + y, 12, 1); }
+    // sparks run along it
+    for (let i = 0; i < 4; i++) { const q = (v.time * (0.5 + i * 0.17) + i * 0.31) % 1; glow(g, '255,210,180', l.x1 + (l.x2 - l.x1) * q, l.y1 + (l.y2 - l.y1) * q + y, 15, 0.8, 7); }
+    g.lineCap = 'butt';
   }
 
-  // party lights along the top wall blink with the beat
+  // party lights along the top wall blink with the beat and swing a little
   bulbs(g, v) {
-    const beat = Math.floor(v.s.n / 30);
+    const n = v.party ? v.time * 60 : v.s.n, beat = n / 30, at = (i) => [12 + i * 24, 30 + Math.sin(((i % 6) / 6) * Math.PI) * 10 + Math.sin(v.time * 1.4 + i * 0.5) * 1.2];
+    g.strokeStyle = 'rgba(12,17,40,.9)'; g.lineWidth = 2.2; g.beginPath();
+    for (let i = -1; i < 31; i++) { const [x, y] = at((i + 30) % 30); if (i < 0) g.moveTo(-12, y - 6); else g.lineTo(12 + i * 24, y - 6); }
+    g.stroke();
     for (let i = 0; i < 30; i++) {
-      const x = 12 + i * 24, y = 30 + Math.sin((i % 6) / 6 * Math.PI) * 9;
-      if (i) { g.strokeStyle = 'rgba(20,27,52,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 24, 30 + Math.sin(((i - 1) % 6) / 6 * Math.PI) * 9 - 5); g.lineTo(x, y - 5); g.stroke(); }
-      const on = (i + beat) % 2 === 0;
-      g.fillStyle = BULBS[i % 4]; g.globalAlpha = on ? 1 : 0.35;
-      g.beginPath(); g.ellipse(x, y, 4.5, 6, 0, 0, TAU); g.fill();
-      if (on) { g.globalAlpha = 0.22; g.beginPath(); g.arc(x, y, 14, 0, TAU); g.fill(); }
-      g.globalAlpha = 1;
+      const [x, y] = at(i), q = beat % 1, on = (i + Math.floor(beat)) % 2 === 0 ? 1 - q * 0.25 : 0.12 + Math.max(0, 0.6 - q * 3);
+      g.fillStyle = '#1b2340'; g.fillRect(x - 2.4, y - 8, 4.8, 5);
+      g.globalAlpha = 0.45 + on * 0.55; g.fillStyle = BULBS[i % 4]; g.beginPath(); g.ellipse(x, y, 4.6, 6.4, 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.3 + on * 0.7; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 1.4, y - 2, 1.3, 2, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+      if (on > 0.2) { g.globalCompositeOperation = 'lighter'; glow(g, SHINES[i % 4], x, y, 26, on * 0.6); g.globalCompositeOperation = 'source-over'; }
     }
   }
 }
+
+// a tall piece of furniture is really a row of single ones
+const blocks = (p) => (p.h > p.w && p.w === 1 ? Array.from({ length: p.h }, (_, i) => ({ c: p.c, r: p.r + i, w: 1, h: 1 })) : [p]);
 
 // runs of the same belt tile become one long belt
 function belts(L) {
@@ -604,15 +750,22 @@ export function drawLine(g, hist, cur, time, pip = false) {
   }
   if (cur > 0) {
     trace(0, cur);
-    g.lineWidth = 15; g.strokeStyle = 'rgba(20,27,52,.55)'; g.stroke();
-    g.lineWidth = 8; g.strokeStyle = color; g.stroke();
-    g.setLineDash([2, 22]); g.lineDashOffset = -time * 30; g.lineWidth = 4; g.strokeStyle = '#fff6da'; g.stroke(); g.setLineDash([]);
+    // a glowing ribbon: light around it, a dark edge, the colour, and a thin bright middle that flows forward
+    const [deep, rgb] = pip ? ['#2b9c8c', '95,214,196'] : ['#e8902a', '255,190,80'];
+    g.globalCompositeOperation = 'lighter'; g.lineWidth = 34; g.strokeStyle = `rgba(${rgb},.10)`; g.stroke(); g.lineWidth = 22; g.strokeStyle = `rgba(${rgb},.13)`; g.stroke(); g.globalCompositeOperation = 'source-over';
+    g.lineWidth = 14; g.strokeStyle = 'rgba(14,19,44,.72)'; g.stroke();
+    g.lineWidth = 9; g.strokeStyle = deep; g.stroke();
+    g.translate(0, -1); g.lineWidth = 6; g.strokeStyle = color; g.stroke();
+    g.setLineDash([12, 26]); g.lineDashOffset = -time * 46; g.lineWidth = 2.6; g.strokeStyle = '#fffbe9'; g.stroke(); g.setLineDash([]); g.translate(0, 1);
+    { const p = who(cur); g.globalCompositeOperation = 'lighter'; glow(g, rgb, p.x, p.y, 34 + Math.sin(time * 6) * 4, 0.55); g.globalCompositeOperation = 'source-over'; }
     g.font = '19px "Titan One"'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 60; i <= cur; i += 60) {
       const p = who(i);
       if (Math.hypot(p.x - who(cur).x, p.y - who(cur).y) < 34) continue; // never cover the raccoon
-      g.fillStyle = '#141b34'; g.beginPath(); g.arc(p.x, p.y, 16, 0, TAU); g.fill();
-      g.fillStyle = color; g.beginPath(); g.arc(p.x, p.y, 13, 0, TAU); g.fill();
+      g.fillStyle = '#0e132c'; g.beginPath(); g.arc(p.x, p.y + 1.5, 16.5, 0, TAU); g.fill();
+      g.fillStyle = deep; g.beginPath(); g.arc(p.x, p.y, 13.5, 0, TAU); g.fill();
+      g.fillStyle = color; g.beginPath(); g.arc(p.x, p.y - 1, 12, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(p.x, p.y - 7, 7, 3, 0, 0, TAU); g.fill();
       g.fillStyle = '#141b34'; g.fillText(String(10 - i / 60), p.x, p.y + 1);
     }
   }

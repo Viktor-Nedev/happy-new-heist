@@ -487,7 +487,7 @@ export class Play {
     digits(g, left.toFixed(1), 0, 2, left > 9.94 ? 74 : 82, { color: low ? CORAL : GOLD, stroke: 14 });
     g.restore();
     this.L.loots.forEach((o, i) => {
-      const x = 462 + i * 62, got = s.loot & o.bit;
+      const x = 462 + i * 62, got = s.loot & o.bit && !this.fly.some((f) => f.i === i);
       const p = this.pop[i], k = 1 + (p < 0.5 ? Math.sin((p / 0.5) * Math.PI) * 0.42 : 0);
       if (p < 0.6) glow(g, '255,215,130', x, y, 74, 1 - p / 0.6);
       g.save(); g.translate(x, y); g.scale(k, k);

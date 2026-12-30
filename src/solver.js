@@ -1,6 +1,6 @@
 // Finds a winning line with the real simulation: A* over (tile, time, what is already stolen).
 // The tests prove every level with it, the daily heists are chosen with it and the hints come from it.
-import { begin, step, stride, rest, canHop, beltAt, centre, COLS, ROWS, TILE, STEPS, STEP_LEN } from './sim.js';
+import { begin, step, stride, rest, canHop, beltAt, centre, COLS, ROWS, TILE, STEPS } from './sim.js';
 
 export const MOVES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [0, 0]];
 const HOP = 10, DIAG = 15;
@@ -8,8 +8,9 @@ const cellOf = (p) => Math.floor(p.y / TILE) * COLS + Math.floor(p.x / TILE);
 
 // Fewest steps for a move from tile a in direction (dx, dy) to tile b, belts included.
 function cost(L, a, b, dx, dy) {
-  const p = L.belt[a], q = L.belt[b], diag = dx && dy;
-  if (!p && !q) return diag ? DIAG : HOP;
+  const p = L.belt[a], q = L.belt[b], diag = dx && dy, STEP_LEN = L.stride;
+  if (L.icy && (L.ice[a] || L.ice[b])) return diag ? 10 : 7;
+  if (!p && !q) return L.mod.speed === 1 ? (diag ? DIAG : HOP) : Math.floor((diag ? DIAG : HOP) / L.mod.speed);
   const k = diag ? Math.SQRT1_2 : 1, half = (TILE / 2) / k, along = (v) => STEP_LEN + (v ? (v[0] * dx + v[1] * dy) * k : 0);
   return Math.floor(half / along(p) + half / along(q));
 }
@@ -64,9 +65,16 @@ export function hop(L, s, me, move, go, small) {
     for (let i = 0; i < n && t.status === 'run'; i++) add(rest(L, t, me(t), small));
     return { s: t, path };
   }
-  const [tx, ty] = centre(c + dc, r + dr);
-  for (let i = 0; i < 44 && t.status === 'run'; i++) {
+  let [tx, ty] = centre(c + dc, r + dr), slid = false;
+  for (let i = 0; i < (L.icy ? 190 : 44) && t.status === 'run'; i++) {
     const a = me(t);
+    if (a.vx || a.vy) slid = true;
+    else if (slid) {
+      // off the ice again: stop on the middle of whatever tile this is, or right where he bumped into something
+      const k = cellOf(a);
+      if (L.ice[k]) break;
+      [tx, ty] = centre(k % COLS, (k / COLS) | 0);
+    }
     if (Math.abs(a.x - tx) < 0.06 && Math.abs(a.y - ty) < 0.06) break;
     const p = stride(L, t, a, tx, ty, small);
     if (!p) break;
@@ -130,7 +138,7 @@ export function solve(L, need, { blind = false, budget = 60000, pip = null } = {
       if (t.status !== 'run' || t === s) continue;
       const k = cellOf(t), f = t.n + guess(t, k);
       if (f > STEPS + 8) continue;
-      const id = `${k},${t.n},${t.loot},${t.key ? 1 : 0},${Math.max(0, t.plate - t.n)},${t.clock},${t.cap},${t.lever ? 1 : 0},${t.tube ? 1 : 0}`;
+      const id = `${k},${t.n},${t.loot},${t.key ? 1 : 0},${Math.max(0, t.plate - t.n)},${t.clock},${t.cap},${t.lever ? 1 : 0},${t.tube ? 1 : 0},${t.slot}`;
       if (seen.has(id)) continue;
       seen.add(id);
       heap.push(f - t.n * 1e-4, { s: t, prev: node, hop: e.path, move: m }); // among equals, the one that got further

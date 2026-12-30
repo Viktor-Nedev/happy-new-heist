@@ -3,6 +3,7 @@ import { LEVELS } from '../src/levels.js';
 import { compile, begin, step, rest, simulate, idle, centre, STEPS, STEP_LEN, BELT, solidAt, TILE } from '../src/sim.js';
 import { Plan } from '../src/path.js';
 import { solve, unpack } from '../src/solver.js';
+import { golden } from './golden.mjs';
 import routes from '../src/routes.json' with { type: 'json' };
 
 const by = (id) => LEVELS.find((l) => l.id === id);
@@ -13,8 +14,8 @@ const wait = (L, n, s = begin(L)) => { for (let i = 0; i < n; i++) { const [x, y
 
 const tests = {
   'every level has a start, a treasure, coins and a gift'() {
-    assert.equal(LEVELS.length, 25);
-    assert.equal(new Set(LEVELS.map((l) => l.id)).size, 25);
+    assert.equal(LEVELS.length, 38);
+    assert.equal(new Set(LEVELS.map((l) => l.id)).size, 38);
     LEVELS.forEach((d, i) => {
       const L = compile(d);
       if (i < 12) assert.equal(d.id, String(2015 + i), 'old records are kept under the year');
@@ -174,6 +175,80 @@ const tests = {
     const L = compile(by('d40')), v = L.vents[0], s = begin(L);
     assert.equal(solidAt(L, s, v.c, v.r), true);
     assert.equal(solidAt(L, s, v.c, v.r, true), false);
+  },
+  'the first 25 missions and all daily heists play out exactly as before'() {
+    assert.equal(golden(), 'd0e9061b67226168');
+  },
+  'on ice he slides straight on until the floor or a wall stops him'() {
+    const L = room({ ...basic, 9: '#~~~~~~~~~~~~~#', 10: '#~~~~~~~~~~~~~#', 11: '#~~~~~~~~~~~~~#' }), p = new Plan(L);
+    p.aim(L.start.x, centre(7, 11)[1]); p.follow(400);
+    assert.ok(p.me.y < 9 * TILE && !p.sliding, `crossed the whole ice, y ${p.me.y}`);
+    assert.ok(Math.abs(p.me.x - L.start.x) < 1, 'in a straight line');
+    const fast = p.hist.filter((s) => s.vy).map((s, i, a) => (i ? a[i - 1].y - s.y : 0)).slice(1);
+    assert.ok(fast.every((d) => Math.abs(d - 6.4) < 0.11), 'at eight tiles a second');
+    // sideways along the ice: only the wall stops him, whatever the line says
+    const q = { ...begin(L), x: centre(5, 10)[0], y: centre(5, 10)[1] };
+    let s = step(L, q, q.x + 4.8, q.y);
+    assert.equal(s.vx, 1);
+    for (let i = 0; i < 100; i++) s = step(L, s, s.x, s.y + 4);
+    assert.ok(s.x > 13 * TILE + 24, 'reached the wall');
+    s = { ...s, vx: 0, vy: 0 }; const y = s.y;
+    s = step(L, s, s.x, s.y);
+    assert.deepEqual([s.vx, s.vy, s.y], [0, 0, y], 'and stands still there');
+  },
+  'waiting inside the conga line means dancing along, unseen'() {
+    const L = room({ ...basic }, { conga: { path: [[2, 14], [12, 14], [12, 10], [2, 10]], speed: 2, n: 5 }, guards: [{ path: [[7, 11]], face: 90 }] });
+    const [x, y] = L.conga[0][0];
+    let s = step(L, { ...begin(L), x: x - 4, y }, x, y);
+    assert.equal(s.slot, 0);
+    s = wait(L, 240, s);
+    assert.equal(s.status, 'run', 'he danced right past the guard');
+    assert.ok(Math.hypot(s.x - L.conga[s.n][0][0], s.y - L.conga[s.n][0][1]) < 1, 'and kept his place');
+    const alone = { ...begin(L), x: centre(7, 14)[0], y: centre(7, 14)[1], n: 400 };
+    assert.equal(step(L, alone, alone.x, alone.y).status, L.conga[401].some(([a, b]) => Math.hypot(a - alone.x, b - alone.y) < 27) ? 'run' : 'caught');
+  },
+  'a searchlight shines over walls but not under a parasol'() {
+    const at = (rows) => { const L = room({ ...basic, ...rows }, { guards: [{ type: 'beam', path: [[7, 18]] }] }); return step(L, begin(L), L.start.x, L.start.y).status; };
+    assert.equal(at({ 17: '######.########' }), 'caught');
+    const L = room({ ...basic, 10: '#......u......#' }, { guards: [{ type: 'beam', path: [[7, 10]] }] }), [x, y] = centre(7, 10);
+    assert.equal(step(L, { ...begin(L), x, y }, x, y).status, 'run');
+    assert.equal(step(L, { ...begin(L), x: x + 47, y }, x + 47, y).status, 'caught');
+  },
+  'every card of the world tour does what it says'() {
+    const d = { id: 'room', world: 0, low: '', map: room(basic).def.map, guards: [{ path: [[7, 14]], face: 90 }] };
+    const go = (mods, more = {}) => compile({ ...d, ...more }, mods), at = (L, r, extra) => ({ ...begin(L), x: centre(7, r)[0], y: centre(7, r)[1], ...extra });
+    const see = (L, r, extra) => { const s = at(L, r, extra); return step(L, s, s.x, s.y); };
+    assert.equal(see(go({}), 17).status, 'caught');
+    assert.equal(see(go({ sight: 0.6 }), 17).status, 'run', 'soft slippers');
+    const clover = see(go({ clover: true }), 17);
+    assert.deepEqual([clover.status, clover.ev.includes('luck')], ['run', true]);
+    assert.equal(wait(go({ clover: true }), 60, clover).status, 'caught', 'luck runs out');
+    const bomb = go({ smoke: 1 });
+    let s = step(bomb, at(bomb, 17), centre(7, 17)[0], centre(7, 17)[1], undefined, undefined, true);
+    assert.deepEqual([s.status, s.bombs], ['run', 0]);
+    assert.equal(wait(bomb, 110, s).status, 'caught', 'the smoke clears');
+    const fast = new Plan(go({ speed: 1.2 }, { guards: [] })), slow = new Plan(go({}, { guards: [] }));
+    for (const p of [fast, slow]) { p.aim(p.L.start.x, 100); p.follow(30); }
+    assert.ok(Math.abs((fast.L.start.y - fast.me.y) / (slow.L.start.y - slow.me.y) - 1.2) < 0.01);
+    assert.equal(begin(go({ keyed: true })).key, true);
+    assert.equal(see(go({ cap: 150 }), 17).status, 'run', 'comes in uniform');
+    const laser = { guards: [], lasers: [{ from: [0, 16], to: [14, 16], beat: '1' }] };
+    assert.equal(see(go({}, laser), 16).status, 'caught');
+    assert.equal(see(go({ shades: true }, laser), 16).status, 'run');
+    const late = go({ late: 60 }, { guards: [{ path: [[2, 5], [12, 5]] }] });
+    assert.equal(wait(late, 60).g[0].x, late.guards[0].track[0][0]);
+    assert.ok(wait(late, 90).g[0].x > late.guards[0].track[0][0]);
+  },
+  'rewinding takes the smoke bomb back'() {
+    const L = compile({ id: 'room', world: 0, low: '', map: room(basic).def.map }, { smoke: 1 }), p = new Plan(L);
+    for (let i = 0; i < 20; i++) p.wait();
+    p.drop();
+    assert.deepEqual([p.now.bombs, p.now.smoke > p.now.n, p.bomb], [0, true, 21]);
+    for (let i = 0; i < 5; i++) p.wait();
+    p.scrub(23); p.wait();
+    assert.equal(p.now.bombs, 0);
+    p.scrub(10); p.wait();
+    assert.deepEqual([p.now.bombs, p.bomb], [1, 0]);
   },
   'the replay can run on without the raccoon'() {
     const L = compile(LEVELS[11]);

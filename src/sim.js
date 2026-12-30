@@ -21,7 +21,11 @@ export const WATCHERS = {
   goose: { range: 3.1 * TILE, half: 0.62, touch: 27 },
   owl: { range: 6.4 * TILE, half: 0.29, touch: 25 },
   nut: { range: 4.6 * TILE, half: 0.42, touch: 27 },
+  beam: { range: 1.35 * TILE, half: 4, touch: 0, sky: true }, // a searchlight comes from above: walls do not stop it, parasols do
 };
+
+// What the cards of a world tour can change. A normal heist has none of it.
+export const PLAIN = { speed: 1, sight: 1, pick: 1, late: 0, cap: 0, smoke: 0, clover: false, shades: false, keyed: false, ball: false };
 
 const PICK_R = 33;
 const EXIT_R = 24;
@@ -34,6 +38,11 @@ const CLOCK_HEAR = 10 * TILE;
 const CAP_STEPS = 150;
 const LEVER_R = 32;
 const TUBE_R = 18;
+const ICE = (8 * TILE) / HZ; // sliding: eight tiles a second, one of eight directions, no brakes
+const DANCE_R = 27;
+const DANCE_GAP = 44;
+export const SMOKE_STEPS = 100;
+const LUCK_STEPS = 50;
 const REACH = 47; // how close a paw must get to the keys on a guard's belt
 const TURN_RATE = 0.16; // radians per step
 const TAU = Math.PI * 2;
@@ -55,11 +64,12 @@ export const centre = (c, r) => [(c + 0.5) * TILE, (r + 0.5) * TILE];
 const FREE = 0, WALL = 1, TALL = 2, LOW = 3, VENT = 4;
 const BELTS = { '>': [BELT, 0], '<': [-BELT, 0], '^': [0, -BELT], v: [0, BELT] };
 
-export function compile(def) {
+export function compile(def, mods = {}) {
   const rows = def.map;
   if (rows.length !== ROWS) throw new Error(`${def.year}: ${rows.length} rows`);
   const grid = new Uint8Array(COLS * ROWS);
-  const props = [], loots = [], doors = [], plates = [], boxes = [], clocks = [], keys = [], caps = [], levers = [], vents = [], tubes = [];
+  const props = [], loots = [], doors = [], plates = [], boxes = [], clocks = [], keys = [], caps = [], levers = [], vents = [], tubes = [], covers = [];
+  const ice = new Uint8Array(COLS * ROWS);
   const belt = Array(COLS * ROWS).fill(null);
   let start = null, exit = null;
   const seen = new Set();
@@ -99,6 +109,8 @@ export function compile(def) {
       else if (ch === 'L') levers.push({ x, y });
       else if (ch === 'U') tubes.push({ x, y });
       else if (ch === 'V') { grid[i] = VENT; vents.push({ c, r, x, y }); }
+      else if (ch === '~') ice[i] = 1;
+      else if (ch === 'u') covers.push({ x, y });
       else if (BELTS[ch]) belt[i] = BELTS[ch];
       else if ((ch === 'D' || ch === 'Q') && !seen.has(`${c},${r}`)) doors.push({ type: ch === 'D' ? 'key' : 'plate', ...region(c, r, ch) });
     }
@@ -111,7 +123,9 @@ export function compile(def) {
     d.y = (d.r + d.h / 2) * TILE;
   });
 
+  const mod = { ...PLAIN, ...mods };
   return {
+    mod, stride: STEP_LEN * mod.speed, ice, icy: ice.includes(1), covers, conga: def.conga ? danceTrack(def.conga) : null,
     def, grid, doorAt, props, loots, doors, plates, boxes, clocks, keys, caps, levers, vents, tubes, belt, start, exit: exit || start,
     sameHole: !exit, duo: !!def.duo,
     guards: (def.guards || []).map((g) => ({ ...(g.type === 'owl' ? owlTrack(g) : g.type === 'nut' ? marchTrack(g) : patrolTrack(g)), key: !!g.key })),
@@ -135,6 +149,7 @@ function patrolTrack(g) {
     if (pts.length === 1) { track.push([x, y, a, 0]); continue; }
     const to = pts[order[(k + 1) % order.length]];
     const want = Math.atan2(to[1] - y, to[0] - x);
+    if (g.type === 'beam') a = want; // light needs no time to turn round
     while (Math.abs(angDiff(a, want)) > 1e-6) { a = turn(a, want, TURN_RATE); track.push([x, y, a, 0]); }
     let d = Math.hypot(to[0] - x, to[1] - y);
     while (d > 1e-6) {
@@ -170,6 +185,18 @@ function marchTrack(g) {
     k++;
   }
   return { type: 'nut', track: track.slice(skip) };
+}
+
+// The conga line: where every dancer is at every step, round and round a closed path.
+function danceTrack({ path, speed = 2, n = 5, offset = 0 }) {
+  const pts = path.map(([c, r]) => centre(c, r)), legs = pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return { a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]) }; });
+  const total = legs.reduce((s, l) => s + l.len, 0);
+  const at = (d) => {
+    d = ((d % total) + total) % total;
+    for (const { a, b, len } of legs) { if (d <= len) return [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len]; d -= len; }
+    return pts[0];
+  };
+  return Array.from({ length: STEPS + 2 }, (_, s) => Array.from({ length: n }, (_, k) => at(((s / HZ) + offset) * speed * TILE - k * DANCE_GAP)));
 }
 
 // Owls stay on their post and look from one direction to the next.
@@ -237,8 +264,9 @@ export function sees(L, s, type, gx, gy, ga, x, y) {
   const v = WATCHERS[type];
   if (!v) return false;
   const dx = x - gx, dy = y - gy, d = Math.hypot(dx, dy);
+  if (v.sky) return d < v.range * L.mod.sight && !L.covers.some((u) => (u.x - x) ** 2 + (u.y - y) ** 2 < BOX_R * BOX_R * 1.5);
   if (d < v.touch) return true;
-  if (d > v.range) return false;
+  if (d > v.range * L.mod.sight) return false;
   const a = Math.atan2(dy, dx);
   if (Math.abs(angDiff(ga, a)) > v.half) return false;
   return raycast(L, s, gx, gy, a, d) >= d - 1;
@@ -272,8 +300,27 @@ function pushOut(L, s, x, y, small) {
 // Where the floor itself carries somebody who stands at (x, y).
 export const beltAt = (L, x, y) => L.belt[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] || null;
 
-// A step without running: standing still, or riding a belt.
+// Nobody steers on ice: once he slides he keeps going until the floor or something solid stops him.
+function glide(L, s, o, small) {
+  if (!o.vx && !o.vy) return null;
+  const [x, y] = pushOut(L, s, o.x + o.vx * ICE, o.y + o.vy * ICE, small);
+  return Math.hypot(x - o.x, y - o.y) < ICE * 0.8 ? null : [tenth(x), tenth(y)];
+}
+const EIGHTH = Math.PI / 4;
+function push(L, o, dx, dy) {
+  if (!L.ice[Math.floor(o.y / TILE) * COLS + Math.floor(o.x / TILE)] || Math.hypot(dx, dy) < 1) { o.vx = o.vy = 0; return; }
+  const k = Math.round(Math.atan2(dy, dx) / EIGHTH) * EIGHTH;
+  o.vx = Math.round(Math.cos(k) * 1e4) / 1e4; o.vy = Math.round(Math.sin(k) * 1e4) / 1e4;
+}
+
+// A step without running: standing still, sliding on, dancing along or riding a belt.
 export function rest(L, s, at, small) {
+  const q = glide(L, s, at, small);
+  if (q) return q;
+  if (at.slot >= 0) {
+    const [tx, ty] = L.conga[Math.min(s.n + 1, L.conga.length - 1)][at.slot], d = Math.hypot(tx - at.x, ty - at.y), k = Math.min(1, STEP_LEN / (d || 1));
+    return [tenth(at.x + (tx - at.x) * k), tenth(at.y + (ty - at.y) * k)];
+  }
   const b = beltAt(L, at.x, at.y);
   if (!b) return [at.x, at.y];
   const [x, y] = pushOut(L, s, at.x + b[0], at.y + b[1], small);
@@ -283,10 +330,12 @@ export function rest(L, s, at, small) {
 // One step of running from `at` towards a point, sliding along walls at full speed.
 // Returns null when there is nowhere to go (so no time is spent pushing against a wall).
 export function stride(L, s, at, tx, ty, small) {
-  const [ox, oy] = rest(L, s, at, small);
+  const q = glide(L, s, at, small);
+  if (q) return q;
+  const [ox, oy] = at.slot >= 0 ? [at.x, at.y] : rest(L, s, at, small);
   const dx = tx - ox, dy = ty - oy, d = Math.hypot(dx, dy);
   if (d < 0.05) return ox === at.x && oy === at.y ? null : [ox, oy];
-  const len = Math.min(STEP_LEN, d);
+  const len = Math.min(L.stride, d);
   let [x, y] = pushOut(L, s, ox + (dx / d) * len, oy + (dy / d) * len, small);
   let m = Math.hypot(x - ox, y - oy);
   if (m < len * 0.98) {
@@ -297,7 +346,7 @@ export function stride(L, s, at, tx, ty, small) {
     if (m < len * 0.12) return null;
   }
   // squeezing past a corner must not be a way to run faster
-  if (m > STEP_LEN) { x = ox + ((x - ox) / m) * STEP_LEN; y = oy + ((y - oy) / m) * STEP_LEN; }
+  if (m > L.stride) { x = ox + ((x - ox) / m) * L.stride; y = oy + ((y - oy) / m) * L.stride; }
   return [tenth(x), tenth(y)];
 }
 
@@ -306,20 +355,40 @@ export function stride(L, s, at, tx, ty, small) {
 // The raccoon is x, y. In a job for two, `p` is Pip: `home` until he climbs out, and `safe` once he is back down the hole.
 export function begin(L) {
   return {
-    n: 0, x: L.start.x, y: L.start.y, loot: 0, key: false, plate: 0, clock: -1, cap: 0, lever: false, tube: false, hidden: false, out: false,
-    p: L.duo ? { x: L.start.x, y: L.start.y, home: true, away: false, safe: false, tube: false, hidden: false } : null,
+    n: 0, x: L.start.x, y: L.start.y, loot: 0, key: L.mod.keyed, plate: 0, clock: -1, cap: L.mod.cap, lever: false, tube: false, hidden: false, out: false,
+    vx: 0, vy: 0, slot: -1, luck: 0, smoke: 0, bombs: L.mod.smoke, // sliding, dancing, and what the cards of a tour give him
+    p: L.duo ? { x: L.start.x, y: L.start.y, home: true, away: false, safe: false, tube: false, hidden: false, vx: 0, vy: 0, slot: -1 } : null,
     status: 'run', by: null, ev: [],
     g: L.guards.map((g) => ({ p: 0, x: g.track[0][0], y: g.track[0][1], a: g.track[0][2], walk: 0, hears: false })),
   };
 }
+
+// the police cap on the map can be taken once, whether or not he came in one
+export const capLeft = (L, s) => !s.cap || s.cap === L.mod.cap;
 
 const near = (s, o, r) => (s.x - o.x) ** 2 + (s.y - o.y) ** 2 < r * r;
 
 // Moves one thief to where the line says, through a tube if he stepped into one. A line that no longer
 // fits the world (a door closed in front of him) simply stops there.
 function walk(L, s, o, x, y, small) {
-  if (Math.hypot(x - o.x, y - o.y) > STEP_LEN + BELT + 0.5 || solidAt(L, s, Math.floor(x / TILE), Math.floor(y / TILE), small)) return;
+  const slide = L.icy ? glide(L, s, o, small) : null, { x: x0, y: y0 } = o;
+  if (slide) [x, y] = slide;
+  if (!slide && Math.hypot(x - o.x, y - o.y) > L.stride + BELT + 0.5 || solidAt(L, s, Math.floor(x / TILE), Math.floor(y / TILE), small)) { o.vx = o.vy = 0; return; }
   o.x = x; o.y = y;
+  if (L.icy) {
+    const was = o.vx || o.vy;
+    if (!slide) push(L, o, x - x0, y - y0);
+    else if (!L.ice[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)]) o.vx = o.vy = 0;
+    if ((o.vx || o.vy) && !glide(L, s, o, small)) o.vx = o.vy = 0; // bumped into something
+    if (!was && (o.vx || o.vy)) s.ev.push('slide');
+  }
+  if (L.conga) {
+    const row = L.conga[Math.min(s.n, L.conga.length - 1)], d = row.map(([a, b]) => Math.hypot(a - x, b - y)), was = o.slot;
+    let k = was >= 0 && d[was] < DANCE_R * 1.3 ? was : -1;
+    if (k < 0) { d.forEach((q, i) => { if (q < DANCE_R && (k < 0 || q < d[k])) k = i; }); }
+    o.slot = k;
+    if (was < 0 && k >= 0) s.ev.push('dance');
+  }
   if (!L.tubes.length) return;
   if (o.tube) { o.tube = L.tubes.some((u) => near(o, u, TUBE_R + 14)); return; }
   const k = L.tubes.findIndex((u) => near(o, u, TUBE_R));
@@ -329,9 +398,11 @@ function walk(L, s, o, x, y, small) {
   s.ev.push('tube');
 }
 
-export function step(L, prev, x, y, px, py) {
+// `bomb` drops a smoke bomb at this very step (world tour only)
+export function step(L, prev, x, y, px, py, bomb) {
   const gone = prev.status === 'gone';
   const s = { ...prev, n: prev.n + 1, ev: [], g: prev.g };
+  if (bomb && s.bombs) { s.bombs--; s.smoke = s.n + SMOKE_STEPS; s.ev.push('smoke'); }
   if (gone) { s.x = x; s.y = y; } else if (!s.out) walk(L, s, s, x, y, false);
   let p = null;
   if (prev.p) {
@@ -346,8 +417,9 @@ export function step(L, prev, x, y, px, py) {
   // the world moves
   const ringing = s.clock >= 0 && s.n - s.clock < CLOCK_STEPS;
   s.g = prev.g.map((g, i) => {
-    const track = L.guards[i].track;
-    if (ringing) {
+    const { track, type } = L.guards[i];
+    if (s.n <= L.mod.late) return g; // the guards are still looking at the sky
+    if (ringing && type !== 'beam') {
       const c = L.clocks[0];
       if (Math.hypot(c.x - g.x, c.y - g.y) < CLOCK_HEAR) {
         return { p: g.p, x: g.x, y: g.y, a: turn(g.a, Math.atan2(c.y - g.y, c.x - g.x), TURN_RATE), walk: 0, hears: true };
@@ -365,15 +437,15 @@ export function step(L, prev, x, y, px, py) {
 
   // the thieves touch things
   for (const o of crew) {
-    for (const l of L.loots) if (!(s.loot & l.bit) && (o === s || l.bit !== 4) && near(o, l, PICK_R)) { s.loot |= l.bit; s.ev.push(l.kind); }
+    for (const l of L.loots) if (!(s.loot & l.bit) && (o === s || l.bit !== 4) && near(o, l, PICK_R * L.mod.pick)) { s.loot |= l.bit; s.ev.push(l.kind); }
     if (!s.key) {
-      for (const k of L.keys) if (!s.key && near(o, k, PICK_R)) { s.key = true; s.ev.push('key'); }
+      for (const k of L.keys) if (!s.key && near(o, k, PICK_R * L.mod.pick)) { s.key = true; s.ev.push('key'); }
       L.guards.forEach((g, i) => { if (g.key && !s.key && near(o, s.g[i], REACH)) { s.key = true; s.ev.push('pick'); } });
     }
     for (const q of L.plates) if (near(o, q, PLATE_R)) { if (s.plate <= s.n) s.ev.push('plate'); s.plate = s.n + PLATE_STEPS; }
     if (s.clock < 0) for (const c of L.clocks) if (near(o, c, CLOCK_R)) { s.clock = s.n; s.ev.push('clock'); }
     if (!s.lever) for (const l of L.levers) if (near(o, l, LEVER_R)) { s.lever = true; s.ev.push('lever'); }
-    if (o === s && !s.cap) for (const c of L.caps) if (near(s, c, PICK_R)) { s.cap = s.n + CAP_STEPS; s.ev.push('cap'); }
+    if (o === s && capLeft(L, s)) for (const c of L.caps) if (near(s, c, PICK_R)) { s.cap = s.n + CAP_STEPS; s.ev.push('cap'); }
     const was = o === s ? prev.hidden : prev.p.hidden;
     o.hidden = L.boxes.some((b) => near(o, b, BOX_R));
     if (o.hidden !== was) s.ev.push(o.hidden ? 'hide' : 'unhide');
@@ -388,22 +460,25 @@ export function step(L, prev, x, y, px, py) {
   }
 
   // the world notices
-  if (!gone) for (const o of crew) {
+  if (!gone && s.n >= s.luck) for (const o of crew) {
     if (s.status !== 'run') break;
     const pip = o !== s;
-    if (!o.hidden) {
+    if (!o.hidden && o.slot < 0 && s.n >= s.smoke) {
       for (let i = 0; i < s.g.length; i++) {
         const g = s.g[i], type = L.guards[i].type;
         if (!pip && type === 'dog' && s.n < s.cap) continue; // just another officer
         if (sees(L, s, type, g.x, g.y, g.a, o.x, o.y)) { s.status = 'caught'; s.by = { guard: i, pip }; break; }
       }
     }
-    if (s.status === 'run' && !s.lever) {
+    if (s.status === 'run' && !s.lever && !L.mod.shades) {
       L.lasers.forEach((l, i) => {
         if (s.status === 'run' && laserOn(l, s.n) && segDist(o.x, o.y, l.x1, l.y1, l.x2, l.y2) < R - 2) { s.status = 'caught'; s.by = { laser: i, pip }; }
       });
     }
   }
+
+  // a four-leaf clover: the first time does not count
+  if (s.status === 'caught' && L.mod.clover && !s.luck) { s.status = 'run'; s.by = null; s.luck = s.n + LUCK_STEPS; s.ev.push('luck'); }
 
   // back down the hole
   if (s.status === 'run') {
@@ -441,18 +516,19 @@ export function simulate(L, path, pip) {
 
 // How close it was: 1 = a whisker, 0 = nobody could have noticed.
 export function danger(L, s) {
-  if (s.status !== 'run' || s.out || s.hidden) return 0;
+  if (s.status !== 'run' || s.out || s.hidden || s.slot >= 0 || s.n < s.smoke || s.n < s.luck) return 0;
   let worst = 0;
   s.g.forEach((g, i) => {
     const type = L.guards[i].type, v = WATCHERS[type];
     if (type === 'dog' && s.n < s.cap) return;
     const dx = s.x - g.x, dy = s.y - g.y, d = Math.hypot(dx, dy);
+    if (v.sky) { if (d < v.range * L.mod.sight + 16) worst = 1; return; }
     if (d < v.touch * 1.75) worst = Math.max(worst, 1);
-    if (d > v.range + 20) return;
+    if (d > v.range * L.mod.sight + 20) return;
     const a = Math.atan2(dy, dx), off = (Math.abs(angDiff(g.a, a)) - v.half) * d;
     if (off < 22 && raycast(L, s, g.x, g.y, a, d) >= d - 1) worst = Math.max(worst, 1 - Math.max(0, off) / 44);
   });
-  if (!s.lever) for (const l of L.lasers) if ((laserOn(l, s.n + 9) || laserOn(l, Math.max(0, s.n - 9))) && segDist(s.x, s.y, l.x1, l.y1, l.x2, l.y2) < R) worst = 1;
+  if (!s.lever && !L.mod.shades) for (const l of L.lasers) if ((laserOn(l, s.n + 9) || laserOn(l, Math.max(0, s.n - 9))) && segDist(s.x, s.y, l.x1, l.y1, l.x2, l.y2) < R) worst = 1;
   return worst;
 }
 

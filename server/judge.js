@@ -18,7 +18,7 @@ export function levelOf(id, pages, now = Date.now()) {
 function fair(L, line, hist, pip) {
   for (let i = 1; i < line.length && i < hist.length; i++) {
     const a = pip ? hist[i - 1].p : hist[i - 1], [x, y] = line[i], d = Math.hypot(x - a.x, y - a.y);
-    if (hist[i - 1].status === 'gone' || (pip ? a.safe : a.out)) continue;
+    if (hist[i - 1].status === 'gone' || (pip ? a.safe : a.out) || a.vx || a.vy) continue; // the ice moves him by itself
     if (d > STEP_LEN + 0.25 + (L.belt.some(Boolean) && (beltAt(L, a.x, a.y) || beltAt(L, x, y)) ? BELT : 0)) return false;
   }
   return true;

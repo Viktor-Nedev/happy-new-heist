@@ -1,7 +1,7 @@
 // Draws one level at any moment of its ten seconds: floor, walls, furniture, crew, flashlights, darkness.
-import { TILE, COLS, ROWS, W, H, WATCHERS, raycast, laserOn, laserSoon, sees } from '../sim.js';
+import { TILE, COLS, ROWS, W, H, WATCHERS, SMOKE_STEPS, raycast, laserOn, laserSoon, sees, capLeft } from '../sim.js';
 import { WORLDS } from '../levels.js';
-import { sprite, stamp } from '../assets.js';
+import { sprite, stamp, fit } from '../assets.js';
 import { raccoon } from '../shop.js';
 
 const RISE = 28; // how tall walls look
@@ -14,6 +14,9 @@ const THEME = [
   { tile: 576, a: '#7d8aa0', b: '#717e94', top: '#25324c', edge: '#3c5072', face: '#4a6f8c', face2: '#416280', trim: '#d9c08a', dark: '#141d30' },
   { tile: 576, a: '#9a5f4a', b: '#8d5543', top: '#6b2f2b', edge: '#93463b', face: '#d9a441', face2: '#c78f33', trim: '#fff0c8', dark: '#2a1417' },
   { tile: 576, a: '#4f6f60', b: '#456455', top: '#1f3a35', edge: '#35594f', face: '#d8c9a3', face2: '#c6b58c', trim: '#e2bf6b', dark: '#10211f' },
+  { tile: 576, a: '#6f8ea6', b: '#658399', top: '#1d3557', edge: '#3b6a94', face: '#9fd4e6', face2: '#86c1d8', trim: '#ffffff', dark: '#14263f' },
+  { tile: 576, a: '#b99a6d', b: '#a98c62', top: '#14424a', edge: '#1f6670', face: '#e8743b', face2: '#d8622d', trim: '#ffd166', dark: '#122a30' },
+  { tile: 576, a: '#5c6b85', b: '#526079', top: '#2b2a3c', edge: '#4c4a63', face: '#8c4a3c', face2: '#7a3e32', trim: '#c9b48f', dark: '#171624' },
 ];
 const BULBS = ['#ffd166', '#ff6b57', '#5fd6c4', '#fff3d6'];
 
@@ -76,6 +79,7 @@ export class Scene {
         g.strokeRect(q * TILE + 0.5, r * TILE + 0.5, TILE, TILE);
       }
     }
+    if (this.L.icy) this.rink(g);
     // soft contact shadows where the floor meets walls
     for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
       if (this.wall(q, r)) continue;
@@ -90,6 +94,26 @@ export class Scene {
       if (this.wall(q + 1, r)) side(x + TILE, 0, x + TILE - 20, 0, 0.35);
     }
     this.floor = c;
+  }
+
+  // frozen floor: pale and shiny, with a rim of snow and a few old skate marks
+  rink(g) {
+    const { ice } = this.L, is = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && ice[r * COLS + c];
+    const all = g.createLinearGradient(0, 0, W, H);
+    for (let i = 0; i <= 10; i++) all.addColorStop(i / 10, i % 2 ? '#8fcfe8' : '#c4edf9');
+    g.globalAlpha = 0.86; g.fillStyle = all; g.beginPath();
+    for (let r = 0; r < ROWS; r++) for (let c = 0, n = 0; c <= COLS; c++) { if (is(c, r)) n++; else if (n) { g.rect((c - n) * TILE, r * TILE, n * TILE, TILE); n = 0; } }
+    g.fill(); g.globalAlpha = 1;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (!is(c, r)) continue;
+      const x = c * TILE, y = r * TILE, h = hash(c + 3, r + 5);
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineCap = 'round'; g.lineWidth = 2;
+      if (h > 0.45) { g.beginPath(); g.moveTo(x + 6 + h * 14, y + 40); g.quadraticCurveTo(x + 20, y + 22, x + 30 + h * 14, y + 8); g.stroke(); }
+      if (h < 0.3) { g.strokeStyle = 'rgba(60,120,160,.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 24, y + 60, 34 + h * 30, -2, -1.1); g.stroke(); }
+      g.fillStyle = '#f4fbff';
+      const rim = (dc, dr) => { if (is(c + dc, r + dr) || this.wall(c + dc, r + dr)) return; for (let i = 0; i < 4; i++) { const k = 6 + hash(c * 7 + i, r * 3 + dc) * 6; g.beginPath(); g.ellipse(x + 24 + dc * 24 + (dr ? i * 14 - 21 : 0), y + 24 + dr * 24 + (dc ? i * 14 - 21 : 0), dr ? 10 : k * 0.7, dr ? k * 0.7 : 10, 0, 0, TAU); g.fill(); } };
+      rim(1, 0); rim(-1, 0); rim(0, 1); rim(0, -1);
+    }
   }
 
   buildWalls() {
@@ -150,10 +174,13 @@ export class Scene {
     for (const l of L.lasers) for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) list.push([y + TILE / 2, () => this.emitter(g, x, y, !s.lever && laserOn(l, s.n))]);
     for (const l of L.levers) list.push([l.y + 14, () => this.lever(g, l, s)]);
     for (const q of L.vents) list.push([q.y + TILE / 2 + 2, () => this.vent(g, q)]);
-    if (!s.cap) for (const q of L.caps) list.push([q.y + 8, () => { g.drawImage(GOLDEN, q.x - 40, q.y - 50, 80, 80); stamp(g, 'dev.cap', q.x, q.y + 16 + Math.sin(v.time * 3) * 3, 44); }]);
+    if (capLeft(L, s)) for (const q of L.caps) list.push([q.y + 8, () => { g.drawImage(GOLDEN, q.x - 40, q.y - 50, 80, 80); stamp(g, 'dev.cap', q.x, q.y + 16 + Math.sin(v.time * 3) * 3, 44); }]);
     for (const o of L.loots) if (!(s.loot & o.bit)) list.push([o.y + 8, () => this.loot(g, o, v)]);
     if (!s.key) for (const k of L.keys) list.push([k.y + 8, () => stamp(g, 'dev.key', k.x, k.y + 14 + Math.sin(v.time * 3) * 3, 38)]);
+    if (L.conga) this.dancers(g, v, list);
+    for (const u of L.covers) list.push([u.y + 72, () => this.parasol(g, u, v)]);
     s.g.forEach((q, i) => {
+      if (L.guards[i].type === 'beam') return;
       const o = v.p ? v.p.g[i] : q, x = o.x + (q.x - o.x) * v.f, y = o.y + (q.y - o.y) * v.f;
       list.push([y + 12, () => this.guard(g, L.guards[i].type, x, y, q, v, i)]);
     });
@@ -179,6 +206,7 @@ export class Scene {
   ground(g, v) {
     const { L } = this, { s } = v;
     this.belt(g, v);
+    if (L.mod.ball && !v.party) this.future(g, v);
     for (const u of L.tubes) this.tube(g, u, v);
     const holes = L.sameHole ? [L.start] : [L.start, L.exit];
     for (const h of holes) {
@@ -200,6 +228,52 @@ export class Scene {
         g.fillStyle = '#c79a44'; g.fillRect(p.x - 22, p.y - 18, 44, 38);
         g.fillStyle = down ? '#7fe3d0' : '#8a8fa3'; g.fillRect(p.x - 17, p.y - (down ? 11 : 14), 34, 28);
       }
+    }
+  }
+
+  // the crystal ball: where every guard goes during the next two and a half seconds
+  future(g, v) {
+    g.save(); g.setLineDash([2, 13]); g.lineCap = 'round'; g.lineWidth = 6;
+    v.s.g.forEach((q, i) => {
+      const { track, type } = this.L.guards[i], end = Math.min(track.length - 1, q.p + 150);
+      if (Math.hypot(track[end][0] - q.x, track[end][1] - q.y) < 4 && type !== 'dog') return;
+      g.strokeStyle = 'rgba(95,214,196,.85)'; g.beginPath(); g.moveTo(q.x, q.y);
+      for (let k = q.p; k <= end; k += 6) g.lineTo(track[k][0], track[k][1]);
+      g.stroke();
+      const [x, y] = track[end]; g.fillStyle = 'rgba(95,214,196,.9)'; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
+    });
+    g.restore();
+  }
+
+  dancers(g, v, list) {
+    const { conga } = this.L, n = Math.min(v.s.n, conga.length - 2), a = conga[n], b = conga[n + 1], back = conga[Math.max(0, n - 4)], taken = v.s.status === 'run' ? [v.s.slot, v.s.p ? v.s.p.slot : -1] : [];
+    a.forEach(([x0, y0], k) => {
+      if (taken.includes(k)) return; // the raccoon has squeezed in here
+      const f = v.p ? v.f - 1 : 0, x = x0 + (b[0 + k][0] - x0) * f, y = y0 + (b[k][1] - y0) * f, beat = (v.party ? Math.floor(v.time * 4) : Math.floor(v.s.n / 15)) + k, side = beat % 2 ? 1 : -1, hop = Math.abs(Math.sin(((v.party ? v.time * 60 : v.s.n) / 15 + k) * Math.PI)) * 6;
+      list.push([y + 12, () => {
+        this.body(g, x, y, 20);
+        stamp(g, `dance.${k % 4}_${beat % 2}`, x, y + 16 - hop, 84, { rot: side * 0.09, flip: x0 < back[k][0] - 0.1 });
+      }]);
+    });
+  }
+
+  parasol(g, u, v) {
+    const near = (o) => o && Math.hypot(o.x - u.x, o.y - u.y) < 60, under = v.s.status !== 'gone' && (near(v.s) || near(v.s.p)), sway = Math.sin(v.time * 1.3 + u.x) * 0.03;
+    g.save(); if (under) g.globalAlpha = 0.72;
+    if (sprite('dev.parasol')) { stamp(g, 'dev.parasol', u.x, u.y + 26, 104, { rot: sway }); g.restore(); return; }
+    g.translate(u.x, u.y - 22); g.rotate(sway); g.scale(1, 0.72);
+    g.fillStyle = '#141b34'; g.beginPath(); g.arc(0, 0, 47, 0, TAU); g.fill();
+    for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#fff3d6' : '#ff6b57'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 43, (i * TAU) / 10, ((i + 1) * TAU) / 10); g.fill(); }
+    g.fillStyle = '#ffc94d'; g.beginPath(); g.arc(0, 0, 6, 0, TAU); g.fill();
+    g.restore();
+  }
+
+  cloud(g, x, y, s, time) {
+    const left = s.smoke - s.n, a = Math.min(1, left / 25, (SMOKE_STEPS - left + 4) / 8);
+    for (let i = 0; i < 11; i++) {
+      const w = i * 2.4 + time * 0.8, r = 16 + (i % 4) * 9;
+      g.fillStyle = `rgba(${i % 2 ? '205,212,226' : '160,170,190'},${0.62 * a})`;
+      g.beginPath(); g.arc(x + Math.cos(w) * r, y - 20 + Math.sin(w * 1.3) * r * 0.7, 25 + (i % 3) * 5, 0, TAU); g.fill();
     }
   }
 
@@ -345,6 +419,9 @@ export class Scene {
     // the cap flickers before it stops working
     raccoon(g, pose, x, y0 - lift, size, opt, { cap: s.n < s.cap && (s.cap - s.n > 45 || Math.floor(s.n / 5) % 2 === 1) });
     if (this.L.def.deliver && !(s.loot & 4)) stamp(g, 'loot.2026', x, y0 - lift - 74, 66, { rot: (opt.rot || 0) * 1.5 });
+    if (ghost) return;
+    if (s.n < s.smoke) this.cloud(g, x, y, s, v.time);
+    if (s.luck > s.n) fit(g, 'perk.clover', x, y0 - 128 - Math.sin(v.time * 9) * 4, 46, 46);
   }
 
   guard(g, type, x, y, q, v, i) {
@@ -387,7 +464,8 @@ export class Scene {
 
   // --------------------------------------------------------------------------------- light
   cone(type, x, y, a, s) {
-    const { range, half } = WATCHERS[type], pts = [], n = type === 'owl' ? 24 : 40;
+    const { half } = WATCHERS[type], range = WATCHERS[type].range * this.L.mod.sight, pts = [], n = type === 'owl' ? 24 : 40;
+    if (WATCHERS[type].sky) return Array.from({ length: 58 }, (_, i) => (i % 2 ? y : x) + (i % 2 ? Math.sin : Math.cos)((TAU * (i >> 1)) / 28) * range);
     for (let i = 0; i <= n; i++) {
       const b = a - half + (2 * half * i) / n, d = raycast(this.L, s, x, y, b, range);
       pts.push(x + Math.cos(b) * d, y + Math.sin(b) * d);
@@ -414,10 +492,12 @@ export class Scene {
       for (const o of L.loots) if (!(s.loot & o.bit)) glow(o.x, o.y - 10, o.kind === 'treasure' ? 110 : 66, 0.8);
       if (!s.key) for (const k of L.keys) glow(k.x, k.y, 66, 0.8);
       for (const p of [...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes]) glow(p.x, p.y, 58, 0.55);
+      for (const u of L.covers) glow(u.x, u.y - 10, 84, 0.7);
+      if (L.conga && !v.party) for (const [x, y] of L.conga[Math.min(s.n, L.conga.length - 1)]) glow(x, y - 14, 74, 0.7);
       glow(L.exit.x, L.exit.y, 80, 0.7);
       for (const c of cones) {
-        glow(c.x, c.y - 14, 62, 0.8);
-        const r = WATCHERS[c.type].range, q = d.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+        if (c.type !== 'beam') glow(c.x, c.y - 14, 62, 0.8);
+        const r = WATCHERS[c.type].range * L.mod.sight, q = d.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
         q.addColorStop(0, 'rgba(0,0,0,.9)'); q.addColorStop(0.8, 'rgba(0,0,0,.65)'); q.addColorStop(1, 'rgba(0,0,0,.4)');
         d.fillStyle = q; this.poly(d, c); d.fill();
       }
@@ -426,7 +506,8 @@ export class Scene {
     g.save();
     g.globalCompositeOperation = 'lighter';
     for (const c of cones) {
-      const r = WATCHERS[c.type].range, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+      const r = WATCHERS[c.type].range * L.mod.sight, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+      if (c.type === 'beam') { this.shaft(g, c, r, v); continue; }
       const rgb = c.hot ? '255,60,40' : c.type === 'owl' ? '120,235,215' : c.type === 'goose' ? '255,150,70' : c.type === 'nut' ? '255,110,95' : '255,205,95';
       q.addColorStop(0, `rgba(${rgb},.6)`); q.addColorStop(0.7, `rgba(${rgb},.26)`); q.addColorStop(1, `rgba(${rgb},.14)`);
       g.fillStyle = q; this.poly(g, c); g.fill();
@@ -440,8 +521,19 @@ export class Scene {
     this.bulbs(g, v);
   }
 
+  // a searchlight: a bright pool on the ground and a faint shaft up into the night
+  shaft(g, c, r, v) {
+    const rgb = c.hot ? '255,70,50' : '255,244,205', q = g.createRadialGradient(c.x, c.y, r * 0.2, c.x, c.y, r), topX = W / 2 + (c.x - W / 2) * 0.35;
+    q.addColorStop(0, `rgba(${rgb},.42)`); q.addColorStop(0.85, `rgba(${rgb},.3)`); q.addColorStop(1, `rgba(${rgb},.12)`);
+    g.fillStyle = q; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fill();
+    g.strokeStyle = `rgba(${rgb},.75)`; g.lineWidth = 3; g.stroke();
+    const up = g.createLinearGradient(0, c.y, 0, c.y - 520);
+    up.addColorStop(0, `rgba(${rgb},.15)`); up.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = up; g.beginPath(); g.moveTo(c.x - r, c.y); g.lineTo(topX - 14, c.y - 520); g.lineTo(topX + 14, c.y - 520); g.lineTo(c.x + r, c.y); g.fill();
+  }
+
   poly(g, c) {
-    g.beginPath(); g.moveTo(c.x, c.y);
+    g.beginPath(); if (c.type !== 'beam') g.moveTo(c.x, c.y);
     for (let i = 0; i < c.pts.length; i += 2) g.lineTo(c.pts[i], c.pts[i + 1]);
     g.closePath();
   }

@@ -39,6 +39,9 @@ const HORN = bars('trumpet', 0.5,
   [[0, 17], [1.67, 15, 0.8], [2, 14], [3, 12], [4, 10]],
   [[0, 14], [1, 17], [2, 20], [3.67, 19, 0.8], [4, 17], [4.67, 14, 0.8]]);
 
+// Rio brings its own shakers and a deep drum
+const SAMBA = [0, 1, 2, 3].flatMap((n) => bar(n, [...Array.from({ length: 10 }, (_, i) => [i / 2, 'shaker', 0, i % 2 ? 0.22 : 0.34]), [0.5, 'surdo', 0, 0.3], [1, 'surdo', 0, 0.6], [2.5, 'surdo', 0, 0.3], [3, 'surdo', 0, 0.6], [4, 'surdo', 0, 0.45]]));
+
 const TICKS = Array.from({ length: 10 }, (_, i) => [i * 2, 'tick', i % 2 ? -4 : 0, 0.55]);
 
 // each world has its own key and its own lead instrument
@@ -49,14 +52,17 @@ const WORLD = [
   { key: -4, lead: 'sax', oct: 0, vel: 0.5 },
   { key: 5, lead: 'toybox', oct: -12, vel: 0.42 },
   { key: 1, lead: 'pizz', oct: 0, vel: 0.75 },
+  { key: 7, lead: 'glass', oct: -12, vel: 0.42 },
+  { key: 2, lead: 'marimba', oct: 0, vel: 0.72, extra: 'samba' },
+  { key: -5, lead: 'accordion', oct: 0, vel: 0.42 },
 ];
 
 const cache = new Map();
 export function scoreFor(world) {
   if (cache.has(world)) return cache.get(world);
-  const { key, lead, oct, vel } = WORLD[world];
-  const layers = [[...BASS, ...DRUMS, ...TICKS], bars(lead, vel, ...RIFF).map(([b, i, s, v]) => [b, i, s + oct, v]), COMP, HORN];
-  const flat = new Set(['kick', 'ride', 'snap', 'brush', 'tick']);
+  const { key, lead, oct, vel, extra } = WORLD[world];
+  const layers = [[...BASS, ...DRUMS, ...TICKS, ...(extra ? SAMBA : [])], bars(lead, vel, ...RIFF).map(([b, i, s, v]) => [b, i, s + oct, v]), COMP, HORN];
+  const flat = new Set(['kick', 'ride', 'snap', 'brush', 'tick', 'shaker', 'surdo']);
   const notes = layers.flatMap((list, layer) => list.map(([b, inst, s, v]) => ({
     n: Math.round(b * STEPS_PER_BEAT), t: b / 2, layer, inst, gain: v, rate: 2 ** ((s + (flat.has(inst) ? 0 : key)) / 12),
   }))).sort((a, b) => a.n - b.n);

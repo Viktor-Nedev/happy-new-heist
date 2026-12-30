@@ -283,6 +283,67 @@ def medal():
     return room(mix(1.3, *p), 0.6, 0.3, 7000)
 
 
+@sound
+def glass():
+    d = 1.8; t = T(d)
+    x = sum(g * np.sin(2 * np.pi * D5 * k * t + 0.4 * np.sin(2 * np.pi * 4.6 * t)) * np.exp(-t / q) for k, g, q in ((1, 1, 0.7), (2.71, 0.28, 0.3), (5.15, 0.14, 0.12), (8.4, 0.06, 0.05)))
+    return room(x * np.clip(t / 0.012, 0, 1), 1.0, 0.4, 8000)
+
+
+@sound
+def marimba():
+    d = 0.7
+    x = tone(d, D4, tau=0.17) + 0.35 * tone(d, D4 * 3.93, tau=0.045) + 0.12 * tone(d, D4 * 9.6, tau=0.015)
+    return room(x + 0.12 * mix(d, (0, lp(noise(0.02), 2200) * env(0.02, 0.004), 1)), 0.3, 0.15)
+
+
+@sound
+def accordion():
+    d = 1.2; t = T(d); x = np.zeros(len(t))
+    for det in (0.9955, 1, 1.0048):  # three reeds, slightly out of tune with each other
+        for k in range(1, 14):
+            x += np.sin(2 * np.pi * D4 * det * k * t + k * det * 9) / k ** 0.9 * (1 if k % 2 else 0.7) * np.exp(-((D4 * k - 900) / 2200) ** 2)
+    return room(x * np.clip(t / 0.035, 0, 1) * np.clip((d - t) / 0.16, 0, 1), 0.4, 0.18)
+
+
+@sound
+def shaker(): return hp(noise(0.09), 5200) * np.sin(np.pi * np.clip(T(0.09) / 0.09, 0, 1)) ** 1.6
+
+
+@sound
+def surdo(): return room(mix(0.6, (0, tone(0.6, 92, 62, tau=0.17), 1), (0, lp(noise(0.03), 700) * env(0.03, 0.008), 0.5)), 0.3, 0.12)
+
+
+@sound
+def slide():
+    d = 0.45; t = T(d)
+    scrape = bp(noise(d), 2600, 7500) * np.exp(-t / 0.16) * (0.7 + 0.3 * np.sin(2 * np.pi * 31 * t))
+    return room(mix(0.5, (0, scrape, 0.7), (0, tone(d, 1250, 620) * np.sin(np.pi * t / d) ** 2, 0.16)), 0.3, 0.2)
+
+
+@sound
+def puff():
+    d = 0.9; t = T(d)
+    return room(mix(1.0, (0, tone(0.2, 210, 60, tau=0.05), 1), (0.01, lp(noise(d), 1500) * np.exp(-t / 0.2), 1.1), (0.05, bp(noise(d), 1800, 5200) * np.exp(-t / 0.3), 0.25)), 0.4, 0.25)
+
+
+@sound
+def luck(): return room(mix(1.0, *[(i * 0.05, tone(0.6, f, tau=0.16) + 0.25 * tone(0.6, f * 3, tau=0.05), 0.6) for i, f in enumerate((1175, 1480, 1760, 2349, 2960))]), 0.6, 0.35, 8000)
+
+
+@sound
+def card():
+    d = 0.16; flick = bp(noise(d), 1800, 8000) * env(d, 0.028)
+    return mix(0.3, (0, flick, 0.5), (0.05, flick, 0.9), (0.055, tone(0.14, 440, 300, tau=0.03), 0.35))
+
+
+@sound
+def fly():
+    d = 1.5; t = T(d); bell = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.4
+    wind = bp(noise(d), 350, 1900) * bell * (0.8 + 0.2 * np.sin(2 * np.pi * 3 * t))
+    return room(mix(1.6, (0, wind, 0.9), (0, tone(d, 260, 780) * bell, 0.18)), 0.5, 0.3)
+
+
 # ------------------------------------------------------------------ trouble
 
 @sound

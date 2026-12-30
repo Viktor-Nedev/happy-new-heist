@@ -21,10 +21,11 @@ const seenTip = new Set();
 
 export class Play {
   // def: one of LEVELS or a daily heist
-  constructor(app, { def, live = false }) {
-    Object.assign(this, { app, def, live });
+  // mods, tape: what a world tour gives him, see tour.js
+  constructor(app, { def, live = false, tour = null }) {
+    Object.assign(this, { app, def, live, tour });
     this.first = def === LEVELS[0]; // the one that teaches the finger
-    this.L = compile(def);
+    this.L = compile(def, tour?.mods);
     this.scene = new Scene(this.L, app.k);
     this.fresh();
     this.fx = new Sparks();
@@ -37,6 +38,7 @@ export class Play {
 
   fresh() {
     this.plan = new Plan(this.L);
+    if (this.tour) this.plan.tape = this.tour.tape;
     if (this.L.duo) this.plan.swap(); // Pip opens the way, so he goes first
     this.going = false; this.acc = 0;
   }
@@ -231,6 +233,11 @@ export class Play {
     for (let i = from + 1; i <= p.cur; i++) {
       const st = p.hist[i], s = p.who ? st.p : st;
       events(st.ev, 0.8);
+      if (p.landed) {
+        // off the ice: from here on the finger pulls him again, from wherever it is now
+        for (const f of this.fingers.values()) if (f.role === 'draw') { f.x += (f.tx ?? f.hx) - f.hx; f.y += (f.ty ?? f.hy) - f.hy; f.hx = p.me.x; f.hy = p.me.y; f.tx = f.ty = undefined; }
+        p.landed = false;
+      }
       if (p.jumped) {
         // the finger keeps its distance to him when he comes out of the other end of a tube
         for (const f of this.fingers.values()) if (f.role === 'draw') { f.hx += p.jumped[0]; f.hy += p.jumped[1]; f.tx = f.ty = undefined; }
@@ -371,7 +378,7 @@ export class Play {
   hud(g, s, time) {
     const y = this.top - 58, left = Math.max(0, (STEPS - s.n) / 60), low = left < 3;
     const beat = low && this.still < 0.1 ? 1 + 0.08 * Math.max(0, Math.sin(time * 18)) : 1;
-    text(g, this.live ? `TAKE ${this.takes}` : this.def.date[0], 150, y - 15, 24, { color: this.live ? CORAL : '#a9c3e6' });
+    text(g, this.live ? `TAKE ${this.takes}` : this.def.date[0], 150, y - 15, 24, { color: this.live ? CORAL : '#a9c3e6', max: 116 });
     text(g, this.def.date[1], 150, y + 13, 32, { color: CREAM });
     g.save(); g.translate(330, y); g.scale(beat, beat);
     digits(g, left.toFixed(1), 0, 2, 82, { color: low ? CORAL : GOLD, stroke: 14 });

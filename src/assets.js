@@ -31,6 +31,13 @@ const EMOJI = {
   'police.0': '🗄️', 'police.1': '🗃️', 'police.2': '⛓️', 'police.3': '☕', 'police.4': '📦', 'police.5': '🪑', 'police.6': '🚧', 'police.7': '🚰',
   'factory.0': '🎁', 'factory.1': '🧸', 'factory.2': '⚙️', 'factory.3': '🔨', 'factory.4': '🧱', 'factory.5': '🐻', 'factory.6': '🪀', 'factory.7': '🥁',
   'bank.0': '🏦', 'bank.1': '🔐', 'bank.2': '🗄️', 'bank.3': '🏛️', 'bank.4': '🟨', 'bank.5': '🛋️', 'bank.6': '➰', 'bank.7': '🌳',
+  'loot.i1': '👑', 'loot.i2': '🦣', 'loot.i3': '⛸️', 'loot.i4': '🌌', 'loot.r1': '🦜', 'loot.r2': '🪇', 'loot.r3': '🥁', 'loot.r4': '🪶',
+  'loot.l1': '🔔', 'loot.l2': '🐓', 'loot.l3': '🌫️', 'loot.l4': '🌙', 'loot.last': '⏱️',
+  'ice.0': '🧊', 'ice.1': '🧊', 'ice.2': '🪑', 'ice.3': '🏛️', 'ice.4': '🌲', 'ice.5': '❄️', 'ice.6': '🛋️', 'ice.7': '⛄',
+  'carnival.0': '🥁', 'carnival.1': '🍉', 'carnival.2': '🔊', 'carnival.3': '🌴', 'carnival.4': '🦜', 'carnival.5': '🍍', 'carnival.6': '🎏', 'carnival.7': '🌞',
+  'roof.0': '🧱', 'roof.1': '🛢️', 'roof.2': '🪟', 'roof.3': '🧱', 'roof.4': '🗿', 'roof.5': '🪟', 'roof.6': '➖', 'roof.7': '🔭',
+  'dance.0_0': '🦫', 'dance.0_1': '🦫', 'dance.1_0': '🐸', 'dance.1_1': '🐸', 'dance.2_0': '🦜', 'dance.2_1': '🦜', 'dance.3_0': '🦥', 'dance.3_1': '🦥',
+  'perk.smoke': '💣', 'perk.life': '❤️', 'perk.speed': '👟', 'perk.soft': '🥿', 'perk.long': '🧤', 'perk.tape': '🎞️', 'perk.shades': '🕶️', 'perk.key': '🗝️', 'perk.clover': '🍀', 'perk.ball': '🔮', 'perk.late': '🎆', 'perk.cap': '👮',
   'tower.0': '⚙️', 'tower.1': '🔔', 'tower.2': '🕰️', 'tower.3': '🛢️', 'tower.4': '🥂', 'tower.5': '🍱', 'tower.6': '🎈', 'tower.7': '📦',
   'ui.play': '▶', 'ui.rewind': '⏪', 'ui.wait': '⏳', 'ui.home': '🏠', 'ui.sound': '🔊', 'ui.mute': '🔇', 'ui.star': '⭐', 'ui.star_empty': '☆', 'ui.lock': '🔒', 'ui.next': '⏩', 'ui.hand': '👆',
 };

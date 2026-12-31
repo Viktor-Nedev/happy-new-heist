@@ -2,18 +2,23 @@
 export const sprites = {};
 const stand = {};
 
+// nobody sees these in the first minute, so nobody has to wait for them; until then the drawn stand-ins do
+const LATER = /^(city|comic-[23]|ending|place\.(?!bakery))/;
+
 export async function loadSprites(tick, total) {
   let list = {};
   try { list = await (await fetch('./assets/manifest.json')).json(); } catch { /* no art yet */ }
-  const names = Object.keys(list);
-  total?.(names.length);
-  await Promise.all(names.map(async (name) => {
+  const names = Object.keys(list), later = names.filter((n) => LATER.test(n)), now = names.filter((n) => !LATER.test(n));
+  total?.(now.length);
+  const get = (some, tick) => Promise.all(some.map(async (name) => {
     const m = list[name];
     const img = new Image();
     img.src = `./assets/${m.file}`;
     try { await img.decode(); sprites[name] = { ...m, img }; } catch { /* keep the stand-in */ }
     tick?.();
   }));
+  await get(now, tick);
+  get(later);
   // the borrowed cap is the very same cap
   if (sprites['dev.cap']) sprites['perk.cap'] = sprites['dev.cap'];
 }

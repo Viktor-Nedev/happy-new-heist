@@ -4,7 +4,7 @@ import { LEVELS, WORLDS } from './levels.js';
 import { compile, begin, idle, W, H as MAPH, TILE, COLS, ROWS, STEPS } from './sim.js';
 import { Screen, menuMusic, stopMenu, drawHideout, ask, tell } from './base.js';
 import { Scene } from './render/scene.js';
-import { text, panel, pill, paragraph, INK, GOLD, CREAM, CORAL, TEAL, BODY } from './render/ui.js';
+import { text, panel, pill, paragraph, board, INK, GOLD, CREAM, CORAL, TEAL, BODY } from './render/ui.js';
 import { Sparks } from './render/fx.js';
 import { sprite, fit, stamp } from './assets.js';
 import { play } from './audio/engine.js';
@@ -97,7 +97,7 @@ export class Workshop extends Screen {
   draw(g) {
     const { H } = this.app, t = this.app.time;
     drawHideout(g, 720, H, 0.6); g.fillStyle = 'rgba(8,11,36,.45)'; g.fillRect(0, 0, 720, H);
-    text(g, this.remix ? 'PICK A MISSION' : 'BUILD A HEIST', 360, 60, 52, { color: GOLD, stroke: 13, max: 470 });
+    board(g, this.remix ? 'PICK A MISSION' : 'BUILD A HEIST', t);
     if (this.remix) {
       text(g, 'It opens in the editor. Change whatever you like.', 360, 136, 25, { font: BODY, weight: 600, stroke: 6 });
       for (const s of this.spots()) { panel(g, s.x - 62, s.y - 56, 124, 112, 18, CREAM, INK, 5); fit(g, `loot.${s.l.id}`, s.x, s.y - 10, 72, 72); text(g, s.l.year ? String(s.l.year) : s.l.place || s.l.date[0], s.x, s.y + 41, 18, { color: INK, max: 112 }); }

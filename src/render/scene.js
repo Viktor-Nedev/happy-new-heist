@@ -2,7 +2,7 @@
 import { TILE, COLS, ROWS, W, H, WATCHERS, SMOKE_STEPS, raycast, laserOn, laserSoon, sees, capLeft } from '../sim.js';
 import { WORLDS } from '../levels.js';
 import { sprite, stamp, fit } from '../assets.js';
-import { raccoon } from '../shop.js';
+import { raccoon, canAct } from '../shop.js';
 import { quality, soft, glow, glint, shadow, shine } from './glow.js';
 
 const RISE = 28; // how tall walls look
@@ -92,7 +92,7 @@ export class Scene {
     this.th = THEME[this.world];
     this.prize = L.def.prize || `loot.${L.def.id}`;
     this.belts = belts(L);
-    this.lanterns = []; this.windows = []; this.decor = [];
+    this.lanterns = []; this.windows = []; this.decor = []; this.mood = {};
     this.buildFloor();
     this.buildWalls();
     [this.dark, this.dg] = make(W, H, 0.5);
@@ -156,7 +156,7 @@ export class Scene {
       const n = own[done.length % own.length]; done.push([x, y]);
       g.save(); g.translate(x, y); if (!FLAT.includes(n)) g.rotate((v * 97) % TAU);
       const s = sprite(`decal.${n}`); g.globalAlpha = FLAT.includes(n) ? 0.8 : 0.72;
-      if (s) { const k = 104 / Math.max(s.w, s.h); g.drawImage(s.img, (-s.w * k) / 2, (-s.h * k) / 2, s.w * k, s.h * k); } else decal(g, n, x + y);
+      if (s) { const k = (FLAT.includes(n) ? 92 : 100) / Math.max(s.w, s.h); g.drawImage(s.img, (-s.w * k) / 2, (-s.h * k) / 2, s.w * k, s.h * k); } else decal(g, n, x + y);
       g.restore();
     }
   }
@@ -283,7 +283,7 @@ export class Scene {
     this.near = near;
     this.rows.forEach((c, r) => { if (L.def.map[r].includes('#')) list.push([(r + 1) * TILE - 2, () => g.drawImage(c, 0, r * TILE - (r === ROWS - 1 ? 0 : RISE), W, TILE + RISE)]); });
     for (const n of this.lanterns) list.push([n.base - 1, () => stamp(g, 'dev.lantern', n.x, n.y + 14, 30, { rot: Math.sin(v.time * 1.3 + n.p) * 0.05 })]);
-    for (const n of this.decor) if (this.picture(n.n)) list.push([n.base - 1, () => stamp(g, this.picture(n.n), n.x, n.base - 5, 50)]);
+    for (const n of this.decor) if (this.picture(n.n)) list.push([n.base - 1, () => fit(g, this.picture(n.n), n.x, n.base - 32, 62, 58)]);
     for (const p of L.props) this.prop(g, p, list, v);
     L.doors.forEach((d, i) => this.door(g, d, i, list, v));
     for (const b of L.boxes) {
@@ -319,6 +319,7 @@ export class Scene {
       ghosts.push(() => this.thief(g, 'ferret', x, y, q, true));
       list.push([y + 12, () => this.thief(g, 'ferret', x, y, q)]);
     }
+    if (v.dive > 0 && v.dive < 1 && canAct()) list.push([L.exit.y + 14, () => this.plunge(g, v.diver || 'raccoon', v.dive, v.dir && v.dir[0] < 0)]);
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
     for (const fn of ghosts) { g.globalAlpha = 0.4; fn(); g.globalAlpha = 1; } // never lose them behind furniture
@@ -392,7 +393,12 @@ export class Scene {
   }
 
   cloud(g, x, y, s, time) {
-    const left = s.smoke - s.n, a = Math.min(1, left / 25, (SMOKE_STEPS - left + 4) / 8);
+    const left = s.smoke - s.n, a = Math.min(1, left / 25, (SMOKE_STEPS - left + 4) / 8), art = sprite('fx.3');
+    if (art) {
+      g.save(); g.globalAlpha *= 0.66 * a;
+      for (let i = 0; i < 6; i++) { const w = i * 1.05 + time * 0.7, r = 118 + (i % 3) * 16, d = i ? 34 : 0; g.save(); g.translate(x + Math.cos(w) * d, y - 24 + Math.sin(w) * d * 0.7); g.rotate(Math.sin(time * 0.8 + i * 2) * 0.4 + i); g.drawImage(art.img, -r / 2, -r / 2, r, r); g.restore(); }
+      g.restore(); return;
+    }
     for (let i = 0; i < 11; i++) {
       const w = i * 2.4 + time * 0.8, r = 16 + (i % 4) * 9;
       g.fillStyle = `rgba(${i % 2 ? '205,212,226' : '160,170,190'},${0.62 * a})`;
@@ -541,12 +547,52 @@ export class Scene {
     }
   }
 
+  // what he does when he is not simply running: [pose, height above the floor, how it is drawn]
+  act(who, x, y, v, ghost) {
+    const { s, time } = v, pip = who === 'ferret', [dx, dy] = v.dir || [0, 1], side = Math.abs(dx) > Math.abs(dy) * 0.8;
+    if (pip ? !sprite('ferret.look') : !canAct()) return null;
+    const m = (this.mood[who] ||= { loot: s.loot, at: -99, t: 0, stop: time });
+    if (!ghost) {
+      if (v.moving) m.stop = time;
+      if (s.loot !== m.loot) { // whoever stands next to it took it
+        const o = this.L.loots.find((q) => q.bit & s.loot & ~m.loot);
+        if (o && Math.hypot(o.x - x, o.y - y) < 80) { m.at = s.n; m.t = time; }
+        m.loot = s.loot;
+      }
+    }
+    const since = s.n - m.at, still = time - m.stop, breathe = Math.sin(time * 3) * 0.012;
+    if (since >= 0 && since < 20 && time - m.t < 0.8) return ['lift', Math.sin(Math.min(1, since / 19) * Math.PI) * 20, { flip: side && dx < 0 }];
+    if (v.moving) {
+      if (!this.L.ice?.[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)]) return null;
+      return side ? ['slide', 0, { flip: dx < 0, rot: Math.sin(time * 14) * 0.03 }] : ['lift', 2, { rot: Math.sin(time * 9) * 0.07 }];
+    }
+    if (still < 0.45) return null;
+    // time stands still: he listens, looks around, or wipes his forehead
+    let near = null, far = 170;
+    s.g.forEach((q, i) => { const d = Math.hypot(q.x - x, q.y - y); if (this.L.guards[i].type !== 'beam' && d < far) { far = d; near = q; } });
+    const opt = { flip: near ? near.x < x : side && dx < 0, sy: 1 + breathe, sx: 1 - breathe };
+    if (near) return ['tiptoe', 0, opt];
+    if (!pip && s.n > 470) return ['sweat', 0, opt];
+    const q = (still - 0.45) % 5.2;
+    return q < 1.7 ? ['look', 0, { ...opt, flip: q > 0.85 ? !opt.flip : opt.flip }] : null;
+  }
+
+  // head first down the manhole; q: 0 jumps, 1 gone
+  plunge(g, who, q, left) {
+    const { exit: e } = this.L, m = left ? -1 : 1, h = who === 'ferret' ? 78 : 96, y = e.y + 17 - Math.sin(Math.min(1, q / 0.62) * Math.PI) * 46 + Math.max(0, q - 0.5) * 190;
+    g.save(); g.beginPath(); g.rect(e.x - 130, e.y - 260, 260, 264); g.ellipse(e.x, e.y + 4, 24, 14, 0, 0, TAU); g.clip();
+    const x = e.x - m * (34 * (1 - Math.min(1, q * 2)) + 30 * Math.min(1, q * 1.5)), opt = { flip: left, rot: m * (-0.45 + Math.min(1, q * 1.5) * 1.95) };
+    if (who === 'ferret') stamp(g, 'ferret.dive', x, y, h, opt); else raccoon(g, 'dive', x, y, h, opt);
+    g.restore();
+  }
+
   thief(g, who, x, y, v, ghost) {
     const { s } = v, small = who === 'ferret', size = small ? 78 : 96, y0 = y + 17;
     const [dx, dy] = v.dir || [0, 1];
     if (!ghost) this.body(g, x, y, small ? 18 : 24);
     let pose, lift = 0, opt = {};
-    if (v.alarm || s.status === 'caught' || s.status === 'late') { pose = 'panic'; x += Math.sin(v.time * 60) * 2; } else {
+    const act = this.act(who, x, y, v, ghost);
+    if (v.alarm || s.status === 'caught' || s.status === 'late') { pose = 'panic'; x += Math.sin(v.time * 60) * 2; } else if (act) [pose, lift, opt] = act; else {
       const run = v.moving, beat = small ? 5 : 7, k = Math.floor(s.n / beat) % 2, sway = run ? Math.sin((s.n / beat) * Math.PI) : 0;
       const side = Math.abs(dx) > Math.abs(dy) * 0.8, breathe = run ? 0 : Math.sin(v.time * 3) * 0.015;
       pose = (side ? 'run_r' : dy < 0 ? 'run_u' : 'run_d') + (run ? k : 0);
@@ -555,7 +601,7 @@ export class Scene {
       const squash = run ? (Math.abs(sway) - 0.5) * 0.09 : 0, lean = run && side ? (dx < 0 ? -0.07 : 0.07) : 0;
       opt = { flip: side && dx < 0, rot: sway * 0.06 + lean, sy: 1 + breathe + squash, sx: 1 - breathe - squash * 0.7 };
     }
-    if (!ghost) this.figure(g, small ? `${who}.${pose}` : `raccoon.${pose}`, x, y0, size, opt);
+    if (!ghost) this.figure(g, small ? `${who}.${pose}` : `${act && pose !== 'panic' ? 'bare' : 'raccoon'}.${pose}`, x, y0, size, opt);
     if (small) return stamp(g, `${who}.${pose}`, x, y0 - lift, size, opt);
     // the cap flickers before it stops working
     raccoon(g, pose, x, y0 - lift, size, opt, { cap: s.n < s.cap && (s.cap - s.n > 45 || Math.floor(s.n / 5) % 2 === 1) });
@@ -576,7 +622,8 @@ export class Scene {
     }
     const spotted = v.s.by && v.s.by.guard === i && v.s.status === 'caught';
     if (spotted) {
-      const j = Math.abs(Math.sin(v.time * 14)); show(`${who}.alert`, y + 16 - j * 7, h * 1.06, { flip: v.s.x < x, sy: 1 + (j - 0.5) * 0.1, sx: 1 - (j - 0.5) * 0.08 });
+      const j = Math.abs(Math.sin(v.time * 14)), z = 190 + j * 26; if (sprite('fx.9')) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= 0.8; g.translate(x, y - 34); g.rotate(Math.floor(v.time * 12) * 0.4); g.drawImage(sprite('fx.9').img, -z / 2, -z / 2, z, z); g.restore(); }
+      show(`${who}.alert`, y + 16 - j * 7, h * 1.06, { flip: v.s.x < x, sy: 1 + (j - 0.5) * 0.1, sx: 1 - (j - 0.5) * 0.08 });
     } else if (q.hears && sprite(`${who}.huh`)) show(`${who}.huh`, y + 16, h, { flip: dir < 0, rot: Math.sin(v.time * 9) * 0.03 });
     else if (type === 'owl') {
       const side = Math.abs(dir) > 0.6;
@@ -635,6 +682,7 @@ export class Scene {
       if (s.status !== 'gone' && !s.out) lamp('255,240,220', s.x, s.y - 16, 215, 0.8);
       if (s.p && !s.p.home && !s.p.safe) lamp('225,255,248', s.p.x, s.p.y - 12, 175, 0.8);
       for (const q of this.lanterns) lamp('255,176,96', q.x, q.y + 22, 150 * flick(q.p), 0.85);
+      for (const q of this.decor) if (this.picture(q.n)) lamp('255,214,160', q.x, q.base - 30, 74, 0.6);
       for (const o of L.loots) if (!(s.loot & o.bit)) lamp('255,214,130', o.x, o.y - 10, o.kind === 'treasure' ? 150 : 88, 0.56);
       if (!s.key) for (const k of L.keys) lamp('255,214,130', k.x, k.y, 88, 0.72);
       for (const p of [...L.plates, ...L.clocks, ...L.boxes, ...L.levers, ...L.caps, ...L.vents, ...L.tubes]) lamp('215,225,255', p.x, p.y, 78, 0.45);
@@ -660,7 +708,7 @@ export class Scene {
     for (const c of cones) {
       const r = WATCHERS[c.type].range * L.mod.sight, q = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
       if (c.type === 'beam') { this.shaft(g, c, r, v); continue; }
-      const rgb = c.hot ? '255,60,40' : BEAM[c.type] || BEAM.dog, f = flick(c.x * 0.01 + c.y);
+      const rgb = c.hot ? '255,60,40' : BEAM[c.type] || BEAM.dog, f = flick(c.x * 0.01 + c.y) * (c.type === 'goose' ? 0.66 : 1); // white feathers need less light
       q.addColorStop(0, `rgba(${rgb},${0.42 * f})`); q.addColorStop(0.3, `rgba(${rgb},${0.24 * f})`); q.addColorStop(0.8, `rgba(${rgb},.15)`); q.addColorStop(1, `rgba(${rgb},.1)`);
       g.fillStyle = q; this.poly(g, c); g.fill();
       // the middle of the beam is hotter than its edges

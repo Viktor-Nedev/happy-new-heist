@@ -4,7 +4,7 @@ import { drawCity, rays, crowd, placeOf } from './render/sky.js';
 import { hero } from './render/puppet.js';
 import { bloom, vignette, glow, glint, shine, sheen } from './render/glow.js';
 import { Snow, Sparks, Fireworks } from './render/fx.js';
-import { pointer, ribbon, text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
+import { pointer, ribbon, board, text, panel, paragraph, wrap, pill, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS, MAST } from './render/ui.js';
 import { sprite, fit, stamp } from './assets.js';
 import { play, setMuffle } from './audio/engine.js';
 import { Screen, menuMusic, stopMenu, drawHideout, tell } from './base.js';
@@ -167,9 +167,9 @@ export class Years extends Screen {
     const { H } = this.app, t = this.app.time, now = LEVELS[nextLevel()];
     drawHideout(g, 720, H, 0.62);
     if (!sprite('calendar-bg')) this.snow.draw(g, 720, H, t);
-    text(g, ['ONE JOB A YEAR', 'DECEMBER GOES ON', 'STILL 23:59:50'][this.chapter], 360, 60, 44, { color: GOLD, stroke: 12, max: 470 });
-    text(g, `${allStars()}/${STARS}`, 262, 112, 30, { align: 'right', stroke: 7 }); fit(g, 'ui.star', 286, 110, 32, 32);
-    text(g, `Haul ${money(total())}`, 330, 112, 30, { align: 'left', stroke: 7 });
+    board(g, ['ONE JOB A YEAR', 'DECEMBER GOES ON', 'STILL 23:59:50'][this.chapter], t, 42, 430, 46);
+    text(g, `${allStars()}/${STARS}`, 262, 122, 30, { align: 'right', stroke: 7 }); fit(g, 'ui.star', 286, 120, 32, 32);
+    text(g, `Haul ${money(total())}`, 330, 122, 30, { align: 'left', stroke: 7 });
     for (const c of this.cells) {
       const e = (1 - (1 - Math.min(1, Math.max(0, this.t * 3.4 - c.i * 0.12))) ** 3) * c.k, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
       const mask = save.loot[c.l.id] || 0, cur = c.l === now && c.open && !mask;
@@ -369,7 +369,7 @@ export class Daily extends Screen {
     const { H } = this.app, t = this.app.time, d = this.def, dy = (H - 1280) / 3;
     drawHideout(g, 720, H, 0.6);
     if (!sprite('calendar-bg')) this.snow.draw(g, 720, H, t);
-    text(g, 'HEIST OF THE DAY', 360, 60, 44, { color: GOLD, stroke: 12, max: 470 });
+    board(g, 'HEIST OF THE DAY', t);
     if (!d) { text(g, 'Come back when you are online', 360, H / 2, 32, { font: BODY, weight: 600 }); this.ui.draw(g, t); return; }
     const e = 1 - (1 - Math.min(1, this.t / 0.4)) ** 3, res = save.daily[d.day];
     rays(g, 360, 330 + dy, 620, t, 0.3 * e);
@@ -450,14 +450,14 @@ export class Shop extends Screen {
     const own = save.hats.includes(c.i);
     if (!own && wallet() < c.h.price) { play('hide', { gain: 0.6 }); this.nope = c.i; this.nopeT = 0.35; return; }
     if (!own) { save.hats.push(c.i); save.spent += c.h.price; play('treasure', { gain: 0.6 }); this.fx.burst(c.x, c.y, 34); } else play('gift', { gain: 0.5 });
-    save.hat = c.i; store();
+    save.hat = c.i; store(); this.glad = this.app.time;
   }
   key(code, on) { if (on && code === 'Escape') this.app.go('title'); }
   update(dt) { super.update(dt); this.fx.update(dt); this.nopeT = Math.max(0, (this.nopeT || 0) - dt); menuMusic(dt, 0, 3); }
   draw(g) {
     const { H } = this.app, t = this.app.time, mid = 290 + (H - 1280) / 4;
     drawHideout(g, 720, H, 0.6);
-    text(g, 'HATS', 360, 60, 52, { color: GOLD, stroke: 13 });
+    board(g, 'HATS', t);
     text(g, 'TO SPEND', 580, mid - 34, 24, { color: GOLD, stroke: 7 });
     text(g, money(wallet()), 580, mid + 4, 38, { stroke: 10, max: 240 });
     const s = 230, bob = Math.abs(Math.sin(t * 3)) * 6, foot = mid + 92;
@@ -466,7 +466,8 @@ export class Shop extends Screen {
     glow(g, '255,200,110', 360, foot - 90, 210, 0.5); g.restore();
     for (const [dy, w, h, a, b] of [[16, 150, 32, '#7a4a22', '#4c2b12'], [2, 140, 29, '#f0b64c', '#b9762b'], [-3, 126, 24, '#d8504a', '#a93d35']]) { const q = g.createLinearGradient(360 - w, 0, 360 + w, 0); q.addColorStop(0, b); q.addColorStop(0.45, a); q.addColorStop(1, b); g.fillStyle = q; g.beginPath(); g.ellipse(360, foot + dy, w, h, 0, 0, 7); g.fill(); }
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + t * 0.4; if (Math.sin(a) > -0.2) glow(g, '255,236,170', 360 + Math.cos(a) * 134, foot + 6 + Math.sin(a) * 28, 13, (i + Math.floor(t * 3)) % 2 ? 1 : 0.35); }
-    raccoon(g, 'run_d0', 360, mid + 92 - bob, s);
+    const glad = t - (this.glad ?? -9) < 1.6; if (sprite('fx.2')) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.drawImage(sprite('fx.2').img, 160, mid - 230, 400, 400); g.restore(); }
+    raccoon(g, glad ? `dance_${Math.floor(t * 3.4) % 2 ? 'a' : 'b'}` : 'run_d0', 360, mid + 92 - (glad ? Math.abs(Math.sin(t * 3.4 * Math.PI)) * 16 : bob), s);
     for (const c of this.cells) {
       const own = save.hats.includes(c.i), on = save.hat === c.i, rich = own || wallet() >= c.h.price, wob = this.nope === c.i && this.nopeT ? Math.sin(this.nopeT * 60) * 6 : 0;
       g.save(); g.translate(c.x + wob, c.y);

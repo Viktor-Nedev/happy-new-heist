@@ -105,6 +105,7 @@ export class Replay {
       }
       if (i % 12 === 0 && s.status === 'run' && !s.hidden) this.fx.puff(s.x, s.y + 12);
     }
+    if (n >= this.out && !this.left) { this.left = true; const { exit } = this.scene.L; this.fx.dust(exit.x, exit.y + 6, 100, 0.34); this.fx.ring(exit.x, exit.y, '#ffd166', 120); }
     this.n = n;
     // camera: close behind the raccoon, then back out to see midnight
     const s = this.hist[n], gone = n >= this.out, full = Math.max(1, this.app.H / H);
@@ -176,7 +177,7 @@ export class Replay {
       g.translate(360 + Math.sin(app.time * 1.1) * 3, app.H / 2 + rise * app.H + Math.sin(app.time * 0.9) * 3); g.rotate(Math.sin(app.time * 0.7) * 0.004); g.scale(this.cam.z, this.cam.z); g.translate(-this.cam.x, -this.cam.y);
       const trail = this.hist[Math.max(0, n - 5)];
       const lights = this.party ? Math.min(1, this.party * 8) : 0;
-      this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), pdir: heading(this.hist, Math.min(n, this.out), true), moving: this.runs(n, 0), pmoving: this.runs(n, 1), party: !!this.party, lights, hole: n >= this.out });
+      this.scene.draw(g, { s: join ? nxt : s, p: join ? s : null, f: q, time: app.time, dir: heading(this.hist, Math.min(n, this.out)), pdir: heading(this.hist, Math.min(n, this.out), true), moving: this.runs(n, 0), pmoving: this.runs(n, 1), party: !!this.party, lights, hole: n >= this.out, dive: !this.party && this.t * 60 > this.out ? (this.t * 60 - this.out) / 28 : 0, diver: this.hist[this.out - 1]?.out ? 'ferret' : 'raccoon' });
       if (this.duel?.rival && !this.party) this.rival(g, n);
       // two pale copies stay behind him when he runs
       if (!this.party && s.status === 'run' && !s.hidden && !s.out && Math.hypot(s.x - trail.x, s.y - trail.y) > 14) for (const [back, a] of [[9, 0.1], [5, 0.17]]) { const o = this.hist[Math.max(0, n - back)]; if (Math.hypot(o.x - s.x, o.y - s.y) < 90) { g.globalAlpha = a; this.scene.thief(g, 'raccoon', o.x, o.y, { s: o, time: app.time, dir: heading(this.hist, Math.max(0, n - back)), moving: true }, true); g.globalAlpha = 1; } }
@@ -221,7 +222,7 @@ export class Replay {
     // cinema bars, a clock and the crowd counting down
     const bar = 96 * Math.min(1, (this.t + 0.7) / 0.4);
     // the crowd outside counts the last seconds
-    if (this.t > 6.6) crowd(g, 720, app.H - bar + 30, app.time, 0.5 * Math.min(1, (this.t - 6.6) / 0.6), 0.45);
+    if (this.t > 6.6) crowd(g, 720, app.H - bar - 14, app.time, 0.62 * Math.min(1, (this.t - 6.6) / 0.6), 0.45);
     g.fillStyle = '#070a1c'; g.fillRect(-20, -20, 760, bar + 20); g.fillRect(-20, app.H - bar, 760, bar + 20);
     g.fillStyle = 'rgba(224,161,58,.75)'; g.fillRect(-20, bar - 2, 760, 3); g.fillRect(-20, app.H - bar - 1, 760, 3);
     const t = Math.max(0, this.t), left = 10 - Math.floor(t), frac = t % 1;
@@ -238,6 +239,6 @@ export class Replay {
     text(g, this.duel?.rival ? `YOU AGAINST ${this.duel.rival.name}` : `${this.guest ? `HOW ${this.guest.toUpperCase()} DID IT` : this.live ? 'LIVE, ONE TAKE' : 'HOW IT REALLY HAPPENED'} \u00b7 ${this.guest ? this.def.date[0] : this.def.date.join(', ')}`, 64, bar / 2 + 1, 25, { align: 'left', color: '#a9c3e6' });
     if (this.clip) text(g, 'HAPPY NEW HEIST', 530, app.H - bar / 2 + 1, 32, { color: GOLD });
     else text(g, 'SKIP \u25b8', 640, app.H - bar / 2 + 1, 30, { color: GOLD, alpha: 0.85 });
-    if (n >= this.out && t < 9.7) pill(g, this.def.deliver ? 'It is back where it belongs.' : 'Down the hole. Nobody saw a thing.', 360, app.H - bar - 60, 26);
+    if (n >= this.out && t < 9.7) pill(g, this.def.deliver ? 'It is back where it belongs.' : 'Down the hole. Nobody saw a thing.', 360, app.H - bar - 176, 26);
   }
 }

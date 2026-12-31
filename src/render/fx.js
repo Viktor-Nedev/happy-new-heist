@@ -25,6 +25,9 @@ export class Sparks {
 
   puff(x, y, big = 1) { for (let i = 0; i < 2; i++) this.list.push({ kind: 2, x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 34 * big, vy: -10 - Math.random() * 12, g: 0, age: 0, life: 0.45 + Math.random() * 0.25, size: (5 + Math.random() * 6) * big, c: '#e8dcc4' }); }
 
+  // a flat ring of dust: somebody landed, or left through the floor
+  dust(x, y, r = 90, wait = 0) { this.list.push({ kind: 7, x, y, vx: 0, vy: 0, g: 0, age: -wait, life: 0.55, size: r, c: '#e8dcc4' }); }
+
   // what the finger leaves behind while it draws
   twinkle(x, y, c = '#ffd98a') { this.list.push({ kind: 6, x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 26, vy: -12 - Math.random() * 26, g: 0, age: 0, life: 0.5 + Math.random() * 0.5, size: 4 + Math.random() * 6, c }); }
 
@@ -42,14 +45,15 @@ export class Sparks {
       const q = p.age / p.life;
       if (q < 0) continue;
       g.globalAlpha = p.kind === 3 ? 1 : 1 - q;
+      if (p.kind === 7) { const s = sprite('fx.5'), r = p.size * (0.45 + 0.75 * (1 - (1 - q) ** 3)); if (s) { g.globalAlpha = 0.85 * (1 - q); g.drawImage(s.img, p.x - r, p.y - r, r * 2, r * 2); } continue; }
       if (p.kind === 1) {
         const r = p.size * (1 - (1 - q) ** 3);
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = p.c;
         g.globalAlpha = (1 - q) * 0.3; g.lineWidth = 22 * (1 - q); g.beginPath(); g.arc(p.x, p.y, r, 0, TAU); g.stroke();
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 - q; g.lineWidth = 6 * (1 - q); g.stroke(); continue;
       }
-      if (p.kind === 4 || p.kind === 6) { g.globalCompositeOperation = 'lighter'; const s = p.kind === 4 ? p.size * (0.6 + q * 0.9) : p.size * (1 - q * 0.5) * 1.5; g.drawImage(soft(rgb(p.c)), p.x - s, p.y - s, s * 2, s * 2); if (p.kind === 6) { const k = s * 0.22; g.drawImage(soft('255,250,230'), p.x - k * 2, p.y - k * 2, k * 4, k * 4); } g.globalCompositeOperation = 'source-over'; continue; }
-      if (p.kind === 2) { g.globalAlpha = 0.6 * (1 - q); const s = p.size * (1.4 + q * 1.8); g.drawImage(soft(rgb(p.c)), p.x - s, p.y - s, s * 2, s * 2); continue; }
+      if (p.kind === 4 || p.kind === 6) { g.globalCompositeOperation = 'lighter'; const s = p.kind === 4 ? p.size * (0.6 + q * 0.9) : p.size * (1 - q * 0.5) * 1.5; if (p.kind === 4 && sprite('fx.0')) { const w = p.size * (2.6 - q * 0.8); g.drawImage(sprite('fx.0').img, p.x - w, p.y - w, w * 2, w * 2); } g.drawImage(soft(rgb(p.c)), p.x - s, p.y - s, s * 2, s * 2); if (p.kind === 6) { const k = s * 0.22; g.drawImage(soft('255,250,230'), p.x - k * 2, p.y - k * 2, k * 4, k * 4); } g.globalCompositeOperation = 'source-over'; continue; }
+      if (p.kind === 2) { g.globalAlpha = 0.6 * (1 - q); const s = p.size * (1.4 + q * 1.8), art = sprite(q > 0.55 ? 'fx.4' : 'fx.3'); if (art) { g.globalAlpha = 0.7 * (1 - q); g.save(); g.translate(p.x, p.y); g.rotate(p.x + q); g.drawImage(art.img, -s * 1.1, -s * 1.1, s * 2.2, s * 2.2); g.restore(); continue; } g.drawImage(soft(rgb(p.c)), p.x - s, p.y - s, s * 2, s * 2); continue; }
       if (p.kind === 3) {
         const a = p.r + p.age * p.z, turn = Math.cos(a);
         g.fillStyle = turn > 0 ? p.c : dark(p.c);
@@ -157,7 +161,7 @@ export class Snow {
       if (quality.low && f.z > 2) continue;
       const y = ((f.y * (h + 80) + t * (34 + 38 * f.z)) % (h + 80)) - 40, x = (((f.x * (w + 80) + Math.sin(t * 0.7 * Math.min(1.4, f.z) + f.p) * 20 * f.z + wind * f.z * 0.4 + t * 6 * f.z) % (w + 80)) + w + 80) % (w + 80) - 40;
       if (f.z > 2) { const r = 8 * f.z; g.globalAlpha = 0.34; g.drawImage(soft('255,255,255'), x - r, y - r, r * 2, r * 2); }
-      else if (f.z > 1) { const r = 6.4 * f.z; g.globalAlpha = 0.85; g.save(); g.translate(x, y); g.rotate(f.p + t * f.r * 0.5); g.drawImage(sprite('fx.6')?.img || crystal(), -r, -r, r * 2, r * 2); g.restore(); }
+      else if (f.z > 1) { const r = 6.4 * f.z; g.globalAlpha = 0.85; g.save(); g.translate(x, y); g.rotate(f.p + t * f.r * 0.5); g.drawImage(sprite(f.p > 3 ? 'fx.6' : 'fx.7')?.img || crystal(), -r, -r, r * 2, r * 2); g.restore(); }
       else { const r = 6.4 * f.z; g.globalAlpha = 0.55 + f.z * 0.4; g.drawImage(soft('255,255,255'), x - r, y - r, r * 2, r * 2); }
     }
     g.restore();

@@ -2,7 +2,7 @@
 import { LEVELS } from './levels.js';
 import { CITIES } from './cities.js';
 import { Screen, menuMusic, stopMenu, drawHideout } from './base.js';
-import { text, wrap, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS } from './render/ui.js';
+import { text, wrap, board, INK, GOLD, CREAM, CORAL, TEAL, BODY, PRESS } from './render/ui.js';
 import { Sparks } from './render/fx.js';
 import { sprite, fit } from './assets.js';
 import { play } from './audio/engine.js';
@@ -63,7 +63,7 @@ export class Lair extends Screen {
     const { H } = this.app, t = this.app.time;
     drawHideout(g, 720, H, 0.6);
     g.fillStyle = 'rgba(24,14,20,.28)'; g.fillRect(0, 0, 720, H);
-    text(g, 'THE HIDEOUT', 360, 60, 52, { color: GOLD, stroke: 13, max: 470 });
+    board(g, 'THE HIDEOUT', t);
     text(g, PAGES[this.page][0], 360, 168, 38, { stroke: 10, max: 480 });
     for (const y of this.rows) {
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(26, y + 16, 668, 16);
@@ -82,7 +82,7 @@ export class Lair extends Screen {
       } else { g.fillStyle = 'rgba(8,11,36,.5)'; g.beginPath(); g.ellipse(c.x, c.y - s * 0.42, s * 0.36, s * 0.42, 0, 0, 7); g.fill(); text(g, '?', c.x + rot * 60, c.y - s * 0.42, s * 0.5, { color: 'rgba(255,243,214,.4)' }); }
     }
     const y = H - 118, r = rank(), next = RANKS[r.i + 1], p = points();
-    raccoon(g, 'run_d0', 100, y + 4 - Math.abs(Math.sin(t * 2.4)) * 4, 170);
+    raccoon(g, this.talk && this.talk.t < 5 ? 'tiptoe' : 'look', 104, y + 4, 166, { sy: 1 + Math.sin(t * 2.4) * 0.012 });
     if (sprite(badge(r))) { glow(g, '255,200,100', 652, y - 90, 60, 0.5); fit(g, badge(r), 652, y - 90 + Math.sin(t * 2) * 2, 62, 62); }
     text(g, r.name.toUpperCase(), 196, y - 78, 31, { align: 'left', color: GOLD, stroke: 8, max: 418 });
     g.fillStyle = INK; g.beginPath(); g.roundRect(194, y - 54, 490, 28, 14); g.fill();
@@ -150,7 +150,7 @@ export class Feats extends Screen {
   draw(g) {
     const { H } = this.app, t = this.app.time, got = Object.keys(save.feats).length, ph = (H - 150) / 16;
     drawHideout(g, 720, H, 0.6); g.fillStyle = 'rgba(8,11,36,.5)'; g.fillRect(0, 0, 720, H);
-    text(g, `FEATS ${got}/${FEATS.length}`, 360, 60, 50, { color: GOLD, stroke: 13, max: 470 });
+    board(g, `FEATS ${got}/${FEATS.length}`, t);
     FEATS.forEach((f, i) => {
       const x = 18 + (i % 2) * 346, y = 122 + Math.floor(i / 2) * ph, on = save.feats[f.id], e = Math.min(1, Math.max(0, this.t * 5 - i * 0.05)), h = ph - 8;
       g.save(); g.globalAlpha = e; g.translate((1 - e) * (i % 2 ? 60 : -60), 0);

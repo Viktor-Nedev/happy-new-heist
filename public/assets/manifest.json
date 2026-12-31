@@ -1669,5 +1669,919 @@
   "w": 256,
   "h": 256,
   "ax": 0.498
+ },
+ "rank.0": {
+  "file": "rank-0.webp",
+  "w": 237,
+  "h": 240,
+  "ax": 0.504
+ },
+ "rank.1": {
+  "file": "rank-1.webp",
+  "w": 222,
+  "h": 240,
+  "ax": 0.497
+ },
+ "rank.2": {
+  "file": "rank-2.webp",
+  "w": 208,
+  "h": 240,
+  "ax": 0.496
+ },
+ "rank.3": {
+  "file": "rank-3.webp",
+  "w": 207,
+  "h": 240,
+  "ax": 0.497
+ },
+ "rank.4": {
+  "file": "rank-4.webp",
+  "w": 237,
+  "h": 240,
+  "ax": 0.498
+ },
+ "rank.5": {
+  "file": "rank-5.webp",
+  "w": 201,
+  "h": 240,
+  "ax": 0.497
+ },
+ "rank.6": {
+  "file": "rank-6.webp",
+  "w": 240,
+  "h": 228,
+  "ax": 0.496
+ },
+ "rank.7": {
+  "file": "rank-7.webp",
+  "w": 206,
+  "h": 240,
+  "ax": 0.496
+ },
+ "rank.8": {
+  "file": "rank-8.webp",
+  "w": 226,
+  "h": 240,
+  "ax": 0.497
+ },
+ "rank.9": {
+  "file": "rank-9.webp",
+  "w": 232,
+  "h": 240,
+  "ax": 0.494
+ },
+ "ferret.tiptoe": {
+  "file": "ferret-tiptoe.webp",
+  "w": 210,
+  "h": 210,
+  "u": 208,
+  "ax": 0.576
+ },
+ "ferret.look": {
+  "file": "ferret-look.webp",
+  "w": 172,
+  "h": 228,
+  "u": 208,
+  "ax": 0.583
+ },
+ "ferret.lift": {
+  "file": "ferret-lift.webp",
+  "w": 201,
+  "h": 225,
+  "u": 208,
+  "ax": 0.492
+ },
+ "ferret.dive": {
+  "file": "ferret-dive.webp",
+  "w": 242,
+  "h": 150,
+  "u": 208,
+  "ax": 0.547
+ },
+ "ferret.slide": {
+  "file": "ferret-slide.webp",
+  "w": 229,
+  "h": 141,
+  "u": 208,
+  "ax": 0.522
+ },
+ "ferret.dance_a": {
+  "file": "ferret-dance_a.webp",
+  "w": 198,
+  "h": 219,
+  "u": 208,
+  "ax": 0.52
+ },
+ "ferret.dance_b": {
+  "file": "ferret-dance_b.webp",
+  "w": 196,
+  "h": 220,
+  "u": 208,
+  "ax": 0.472
+ },
+ "ferret.thumb": {
+  "file": "ferret-thumb.webp",
+  "w": 194,
+  "h": 227,
+  "u": 208,
+  "ax": 0.487
+ },
+ "bulldog.huh": {
+  "file": "bulldog-huh.webp",
+  "w": 189,
+  "h": 290,
+  "u": 289.6,
+  "ax": 0.505
+ },
+ "goose.huh": {
+  "file": "goose-huh.webp",
+  "w": 156,
+  "h": 290,
+  "u": 287.7,
+  "ax": 0.467
+ },
+ "owl.huh": {
+  "file": "owl-huh.webp",
+  "w": 214,
+  "h": 290,
+  "u": 290.0,
+  "ax": 0.488
+ },
+ "nutcracker.huh": {
+  "file": "nutcracker-huh.webp",
+  "w": 125,
+  "h": 290,
+  "u": 289.5,
+  "ax": 0.503
+ },
+ "bulldog.sky": {
+  "file": "bulldog-sky.webp",
+  "w": 193,
+  "h": 290,
+  "u": 289.6,
+  "ax": 0.417
+ },
+ "goose.sky": {
+  "file": "goose-sky.webp",
+  "w": 156,
+  "h": 290,
+  "u": 287.7,
+  "ax": 0.506
+ },
+ "owl.nap": {
+  "file": "owl-nap.webp",
+  "w": 188,
+  "h": 290,
+  "u": 290.0,
+  "ax": 0.494
+ },
+ "nutcracker.sky": {
+  "file": "nutcracker-sky.webp",
+  "w": 164,
+  "h": 290,
+  "u": 289.5,
+  "ax": 0.536
+ },
+ "card.back": {
+  "file": "card-back.webp",
+  "w": 341,
+  "h": 486,
+  "ax": 0.499
+ },
+ "sign.wood": {
+  "file": "sign-wood.webp",
+  "w": 530,
+  "h": 458,
+  "ax": 0.5
+ },
+ "ring.brass": {
+  "file": "ring-brass.webp",
+  "w": 486,
+  "h": 487,
+  "ax": 0.499
+ },
+ "corner.gold": {
+  "file": "corner-gold.webp",
+  "w": 438,
+  "h": 439,
+  "ax": 0.304
+ },
+ "paper.old": {
+  "file": "paper-old.webp",
+  "w": 537,
+  "h": 413,
+  "ax": 0.499
+ },
+ "sign.ribbon": {
+  "file": "sign-ribbon.webp",
+  "w": 560,
+  "h": 198,
+  "ax": 0.498
+ },
+ "city.12": {
+  "file": "city-12.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.13": {
+  "file": "city-13.webp",
+  "w": 435,
+  "h": 430
+ },
+ "city.14": {
+  "file": "city-14.webp",
+  "w": 433,
+  "h": 428
+ },
+ "city.15": {
+  "file": "city-15.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.16": {
+  "file": "city-16.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.17": {
+  "file": "city-17.webp",
+  "w": 433,
+  "h": 428
+ },
+ "city.18": {
+  "file": "city-18.webp",
+  "w": 433,
+  "h": 429
+ },
+ "city.19": {
+  "file": "city-19.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.20": {
+  "file": "city-20.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.21": {
+  "file": "city-21.webp",
+  "w": 433,
+  "h": 428
+ },
+ "city.22": {
+  "file": "city-22.webp",
+  "w": 433,
+  "h": 428
+ },
+ "city.23": {
+  "file": "city-23.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.0": {
+  "file": "city-0.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.1": {
+  "file": "city-1.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.2": {
+  "file": "city-2.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.3": {
+  "file": "city-3.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.4": {
+  "file": "city-4.webp",
+  "w": 432,
+  "h": 428
+ },
+ "city.5": {
+  "file": "city-5.webp",
+  "w": 433,
+  "h": 429
+ },
+ "city.6": {
+  "file": "city-6.webp",
+  "w": 433,
+  "h": 429
+ },
+ "city.7": {
+  "file": "city-7.webp",
+  "w": 432,
+  "h": 429
+ },
+ "city.8": {
+  "file": "city-8.webp",
+  "w": 434,
+  "h": 430
+ },
+ "city.9": {
+  "file": "city-9.webp",
+  "w": 435,
+  "h": 430
+ },
+ "city.10": {
+  "file": "city-10.webp",
+  "w": 433,
+  "h": 428
+ },
+ "city.11": {
+  "file": "city-11.webp",
+  "w": 432,
+  "h": 428
+ },
+ "fx.0": {
+  "file": "fx-0.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.1": {
+  "file": "fx-1.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.501
+ },
+ "fx.2": {
+  "file": "fx-2.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.3": {
+  "file": "fx-3.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.4": {
+  "file": "fx-4.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.5": {
+  "file": "fx-5.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.501
+ },
+ "fx.6": {
+  "file": "fx-6.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.501
+ },
+ "fx.7": {
+  "file": "fx-7.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.502
+ },
+ "fx.8": {
+  "file": "fx-8.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.9": {
+  "file": "fx-9.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.5
+ },
+ "fx.10": {
+  "file": "fx-10.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.501
+ },
+ "fx.11": {
+  "file": "fx-11.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 0.499
+ },
+ "crowd.0": {
+  "file": "crowd-0.webp",
+  "w": 1300,
+  "h": 321,
+  "ax": 0.505
+ },
+ "crowd.1": {
+  "file": "crowd-1.webp",
+  "w": 1300,
+  "h": 306,
+  "ax": 0.503
+ },
+ "comic-3.0": {
+  "file": "comic-3-0.webp",
+  "w": 646,
+  "h": 896
+ },
+ "comic-3.1": {
+  "file": "comic-3-1.webp",
+  "w": 646,
+  "h": 896
+ },
+ "comic-3.2": {
+  "file": "comic-3-2.webp",
+  "w": 646,
+  "h": 897
+ },
+ "comic-3.3": {
+  "file": "comic-3-3.webp",
+  "w": 646,
+  "h": 897
+ },
+ "comic-2.0": {
+  "file": "comic-2-0.webp",
+  "w": 645,
+  "h": 896
+ },
+ "comic-2.1": {
+  "file": "comic-2-1.webp",
+  "w": 646,
+  "h": 896
+ },
+ "comic-2.2": {
+  "file": "comic-2-2.webp",
+  "w": 646,
+  "h": 897
+ },
+ "comic-2.3": {
+  "file": "comic-2-3.webp",
+  "w": 646,
+  "h": 896
+ },
+ "place.ice": {
+  "file": "place-ice.webp",
+  "w": 700,
+  "h": 440
+ },
+ "place.carnival": {
+  "file": "place-carnival.webp",
+  "w": 700,
+  "h": 440
+ },
+ "place.roof": {
+  "file": "place-roof.webp",
+  "w": 700,
+  "h": 440
+ },
+ "place.greenwich": {
+  "file": "place-greenwich.webp",
+  "w": 700,
+  "h": 440
+ },
+ "place.bakery": {
+  "file": "place-bakery.webp",
+  "w": 700,
+  "h": 448
+ },
+ "place.museum": {
+  "file": "place-museum.webp",
+  "w": 700,
+  "h": 448
+ },
+ "place.tower": {
+  "file": "place-tower.webp",
+  "w": 700,
+  "h": 448
+ },
+ "place.police": {
+  "file": "place-police.webp",
+  "w": 700,
+  "h": 448
+ },
+ "place.factory": {
+  "file": "place-factory.webp",
+  "w": 700,
+  "h": 447
+ },
+ "place.bank": {
+  "file": "place-bank.webp",
+  "w": 700,
+  "h": 448
+ },
+ "decal.0": {
+  "file": "decal-0.webp",
+  "w": 300,
+  "h": 285,
+  "ax": 0.505
+ },
+ "decal.1": {
+  "file": "decal-1.webp",
+  "w": 300,
+  "h": 300,
+  "ax": 0.498
+ },
+ "decal.2": {
+  "file": "decal-2.webp",
+  "w": 300,
+  "h": 193,
+  "ax": 0.498
+ },
+ "decal.3": {
+  "file": "decal-3.webp",
+  "w": 300,
+  "h": 298,
+  "ax": 0.499
+ },
+ "decal.4": {
+  "file": "decal-4.webp",
+  "w": 300,
+  "h": 269,
+  "ax": 0.493
+ },
+ "decal.5": {
+  "file": "decal-5.webp",
+  "w": 300,
+  "h": 281,
+  "ax": 0.507
+ },
+ "decal.6": {
+  "file": "decal-6.webp",
+  "w": 300,
+  "h": 290,
+  "ax": 0.491
+ },
+ "decal.7": {
+  "file": "decal-7.webp",
+  "w": 300,
+  "h": 210,
+  "ax": 0.499
+ },
+ "decal.8": {
+  "file": "decal-8.webp",
+  "w": 299,
+  "h": 300,
+  "ax": 0.495
+ },
+ "decal.10": {
+  "file": "decal-10.webp",
+  "w": 293,
+  "h": 300,
+  "ax": 0.513
+ },
+ "decal.11": {
+  "file": "decal-11.webp",
+  "w": 300,
+  "h": 226,
+  "ax": 0.508
+ },
+ "decor.12": {
+  "file": "decor-12.webp",
+  "w": 230,
+  "h": 153,
+  "ax": 0.493
+ },
+ "decor.13": {
+  "file": "decor-13.webp",
+  "w": 133,
+  "h": 230,
+  "ax": 0.506
+ },
+ "decor.14": {
+  "file": "decor-14.webp",
+  "w": 218,
+  "h": 230,
+  "ax": 0.496
+ },
+ "decor.15": {
+  "file": "decor-15.webp",
+  "w": 200,
+  "h": 230,
+  "ax": 0.499
+ },
+ "decor.16": {
+  "file": "decor-16.webp",
+  "w": 229,
+  "h": 230,
+  "ax": 0.499
+ },
+ "decor.17": {
+  "file": "decor-17.webp",
+  "w": 230,
+  "h": 143,
+  "ax": 0.501
+ },
+ "decor.18": {
+  "file": "decor-18.webp",
+  "w": 160,
+  "h": 230,
+  "ax": 0.496
+ },
+ "decor.19": {
+  "file": "decor-19.webp",
+  "w": 230,
+  "h": 126,
+  "ax": 0.495
+ },
+ "decor.20": {
+  "file": "decor-20.webp",
+  "w": 230,
+  "h": 200,
+  "ax": 0.501
+ },
+ "decor.21": {
+  "file": "decor-21.webp",
+  "w": 196,
+  "h": 230,
+  "ax": 0.499
+ },
+ "decor.22": {
+  "file": "decor-22.webp",
+  "w": 230,
+  "h": 185,
+  "ax": 0.492
+ },
+ "decor.23": {
+  "file": "decor-23.webp",
+  "w": 230,
+  "h": 229,
+  "ax": 0.498
+ },
+ "decor.0": {
+  "file": "decor-0.webp",
+  "w": 219,
+  "h": 230,
+  "ax": 0.497
+ },
+ "decor.1": {
+  "file": "decor-1.webp",
+  "w": 230,
+  "h": 172,
+  "ax": 0.49
+ },
+ "decor.2": {
+  "file": "decor-2.webp",
+  "w": 230,
+  "h": 172,
+  "ax": 0.499
+ },
+ "decor.3": {
+  "file": "decor-3.webp",
+  "w": 200,
+  "h": 230,
+  "ax": 0.499
+ },
+ "decor.4": {
+  "file": "decor-4.webp",
+  "w": 163,
+  "h": 230,
+  "ax": 0.496
+ },
+ "decor.5": {
+  "file": "decor-5.webp",
+  "w": 198,
+  "h": 230,
+  "ax": 0.498
+ },
+ "decor.6": {
+  "file": "decor-6.webp",
+  "w": 230,
+  "h": 230,
+  "ax": 0.498
+ },
+ "decor.7": {
+  "file": "decor-7.webp",
+  "w": 227,
+  "h": 230,
+  "ax": 0.509
+ },
+ "decor.8": {
+  "file": "decor-8.webp",
+  "w": 230,
+  "h": 115,
+  "ax": 0.498
+ },
+ "decor.9": {
+  "file": "decor-9.webp",
+  "w": 230,
+  "h": 168,
+  "ax": 0.498
+ },
+ "decor.10": {
+  "file": "decor-10.webp",
+  "w": 230,
+  "h": 183,
+  "ax": 0.498
+ },
+ "decor.11": {
+  "file": "decor-11.webp",
+  "w": 129,
+  "h": 230,
+  "ax": 0.436
+ },
+ "bare.tiptoe": {
+  "file": "bare-tiptoe.webp",
+  "w": 230,
+  "h": 235,
+  "u": 250.9,
+  "ax": 0.559
+ },
+ "bare.look": {
+  "file": "bare-look.webp",
+  "w": 245,
+  "h": 235,
+  "u": 250.9,
+  "ax": 0.535
+ },
+ "bare.lift": {
+  "file": "bare-lift.webp",
+  "w": 235,
+  "h": 243,
+  "u": 250.9,
+  "ax": 0.477
+ },
+ "bare.dive": {
+  "file": "bare-dive.webp",
+  "w": 272,
+  "h": 172,
+  "u": 250.9,
+  "ax": 0.482
+ },
+ "bare.slide": {
+  "file": "bare-slide.webp",
+  "w": 270,
+  "h": 184,
+  "u": 250.9,
+  "ax": 0.476
+ },
+ "bare.dance_a": {
+  "file": "bare-dance_a.webp",
+  "w": 248,
+  "h": 268,
+  "u": 250.9,
+  "ax": 0.494
+ },
+ "bare.dance_b": {
+  "file": "bare-dance_b.webp",
+  "w": 246,
+  "h": 268,
+  "u": 250.9,
+  "ax": 0.503
+ },
+ "bare.sweat": {
+  "file": "bare-sweat.webp",
+  "w": 242,
+  "h": 232,
+  "u": 250.9,
+  "ax": 0.545
+ },
+ "btn.coral": {
+  "file": "btn-coral.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.gold": {
+  "file": "btn-gold.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.teal": {
+  "file": "btn-teal.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.cream": {
+  "file": "btn-cream.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.slate": {
+  "file": "btn-slate.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.navy": {
+  "file": "btn-navy.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "btn.wood": {
+  "file": "btn-wood.webp",
+  "w": 620,
+  "h": 276,
+  "ax": 0.499
+ },
+ "btn.ice": {
+  "file": "btn-ice.webp",
+  "w": 620,
+  "h": 275,
+  "ax": 0.499
+ },
+ "comic-1.0": {
+  "file": "comic-1-0.webp",
+  "w": 646,
+  "h": 896
+ },
+ "comic-1.1": {
+  "file": "comic-1-1.webp",
+  "w": 646,
+  "h": 896
+ },
+ "comic-1.2": {
+  "file": "comic-1-2.webp",
+  "w": 645,
+  "h": 897
+ },
+ "comic-1.3": {
+  "file": "comic-1-3.webp",
+  "w": 646,
+  "h": 897
+ },
+ "boom.0": {
+  "file": "boom-0.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.502
+ },
+ "boom.1": {
+  "file": "boom-1.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.502
+ },
+ "boom.2": {
+  "file": "boom-2.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.3": {
+  "file": "boom-3.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.4": {
+  "file": "boom-4.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.5": {
+  "file": "boom-5.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.6": {
+  "file": "boom-6.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.502
+ },
+ "boom.7": {
+  "file": "boom-7.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.8": {
+  "file": "boom-8.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "boom.9": {
+  "file": "boom-9.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.502
+ },
+ "boom.10": {
+  "file": "boom-10.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.502
+ },
+ "boom.11": {
+  "file": "boom-11.webp",
+  "w": 420,
+  "h": 420,
+  "ax": 0.501
+ },
+ "decal.9": {
+  "file": "decal-9.webp",
+  "w": 300,
+  "h": 293,
+  "ax": 0.499
  }
 }

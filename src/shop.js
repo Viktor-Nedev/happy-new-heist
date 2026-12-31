@@ -24,14 +24,20 @@ export const shopOpen = () => !!(sprite('hat.0') && sprite('bare.run_r0'));
 
 // Where the forehead is in every pose, measured on the sheet: right of the sprite's axis, above the feet, tilt.
 const U = 250.9;
-const HEAD = { run_r0: [31, 188, 0.05], run_r1: [31, 188, 0.05], run_d0: [6, 190, 0], run_d1: [-7, 190, 0], run_u0: [19, 186, 0], run_u1: [-17, 186, 0], panic: [10, 186, 0], cheer: [15, 192, 0.1] };
+const HEAD = { run_r0: [31, 188, 0.05], run_r1: [31, 188, 0.05], run_d0: [6, 190, 0], run_d1: [-7, 190, 0], run_u0: [19, 186, 0], run_u1: [-17, 186, 0], panic: [10, 186, 0], cheer: [15, 192, 0.1],
+  tiptoe: [34, 197, 0.05], look: [28, 197, 0.05], lift: [12, 207, 0], dive: [58, 133, 0.08], slide: [59, 120, 0.12], dance_a: [6, 218, -0.2], dance_b: [-3, 218, 0.2], sweat: [38, 201, 0.05] };
+// these poses are painted without a hat only, so even the party hat is put on by hand
+const ACTS = ['tiptoe', 'look', 'lift', 'dive', 'slide', 'dance_a', 'dance_b', 'sweat'];
+export const canAct = () => !!(shopOpen() && sprite('bare.look'));
 // How a hat sits, by its place on the sheet: width, how deep it is pulled down, middle of its opening.
 const FIT = [[56, 4, 0.5], [98, 8, 0.5], [92, 8, 0.5], [80, 6, 0.5], [106, 10, 0.5], [94, 14, 0.5], [126, 12, 0.5], [116, 10, 0.48], [98, 10, 0.46], [76, 4, 0.5], [128, 16, 0.38], [98, 8, 0.5]];
 const FULL = { flip: false, rot: 0, sx: 1, sy: 1, alpha: 1 };
 
 // The raccoon in one pose with whatever he wears; `cap` puts the stolen police cap over everything else.
 export function raccoon(g, pose, x, y, h, opt = {}, { hat = save.hat, cap = false } = {}) {
-  const own = shopOpen() && (cap || hat);
+  const act = ACTS.includes(pose);
+  if (act && !canAct()) return raccoon(g, 'cheer', x, y, h, opt, { hat, cap });
+  const own = act || (shopOpen() && (cap || hat));
   stamp(g, `${own ? 'bare' : 'raccoon'}.${pose}`, x, y, h, opt);
   if (!own) return;
   const cell = cap ? 4 : CELL[hat], s = sprite(`hat.${cell}`);

@@ -92,13 +92,14 @@ export class Duel extends Screen {
     drawCity(g, 720, H, 0.55);
     text(g, duel.mode === 'test' ? 'IT CAN BE DONE!' : !r ? 'GOT AWAY!' : this.even ? 'DEAD HEAT!' : won ? (stars(me.loot) > stars(r.loot) ? 'RICHER!' : 'FASTER!') : stars(me.loot) < stars(r.loot) ? 'NOT ENOUGH' : 'STILL SLOWER', 360, 150, 92, { color: won || this.even ? GOLD : CORAL, stroke: 22, max: 640, alpha: k });
     text(g, duel.mode === 'test' ? this.def.headline : duel.code ? titleOf(decode(duel.code)) : this.def.loot, 360, 232, 34, { stroke: 9, max: 640 });
+    const step = `dance_${Math.floor((t * 6) / Math.PI) % 2 ? 'a' : 'b'}`;
     const side = (x, name, q, best, pose, hat) => {
       panel(g, x - 150, y - 190, 300, 480, 30, best ? CREAM : '#8fa0bd', best ? GOLD : INK, best ? 9 : 6);
       raccoon(g, pose, x, y + 70 - (best ? Math.abs(Math.sin(t * 6)) * 14 : 0), 230, {}, hat === undefined ? undefined : { hat });
       text(g, name, x, y + 112, 32, { color: INK, max: 260 }); text(g, sec(q.n), x, y + 172, 70, { color: best ? CORAL : '#4a5878' });
       for (let i = 0; i < 3; i++) fit(g, i < stars(q.loot) ? 'ui.star' : 'ui.star_empty', x - 56 + i * 56, y + 240, 50, 50);
     };
-    if (r) { side(190, 'YOU', me, won || this.even, won || this.even ? 'cheer' : 'panic'); side(530, r.name, r, !won || this.even, won && !this.even ? 'panic' : 'cheer', 0); text(g, 'VS', 360, y + 30, 58, { color: CORAL, stroke: 15 }); } else side(360, 'YOU', me, true, 'cheer');
+    if (r) { side(190, 'YOU', me, won || this.even, won || this.even ? step : 'panic'); side(530, r.name, r, !won || this.even, won && !this.even ? 'sweat' : step, 0); text(g, 'VS', 360, y + 30, 58, { color: CORAL, stroke: 15 }); } else side(360, 'YOU', me, true, step);
     const gap = r ? Math.abs(me.n - r.n) : 0;
     pill(g, duel.mode === 'test' ? 'Your ghost travels with the code. Send it to somebody who thinks he is fast.' : !r ? 'Send it on!' : this.even ? 'The very same step. Who copied whom?' : stars(me.loot) !== stars(r.loot) ? (won ? 'More loot wins!' : `${r.name} took more loot.`) : won ? `${sec(gap)} faster. Rub it in!` : `Only ${sec(gap)} behind. Again?`, 360, y + 350, 28);
     this.fx.draw(g); this.ui.draw(g, t);

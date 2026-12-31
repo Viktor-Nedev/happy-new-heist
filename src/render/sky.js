@@ -169,7 +169,7 @@ export function crowd(g, w, h, t, up, jump = 1) {
   if (up <= 0) return;
   if (!people && !sprite('crowd.0')) silhouettes();
   for (const row of [1, 0]) {
-    const s = sprite(`crowd.${row}`), img = s ? s.img : people[row], iw = s ? s.w : 900, ih = s ? s.h : 260, pw = w * (row ? 1.12 : 1.24), ph = Math.min(330, (pw * ih) / iw);
+    const s = sprite(`crowd.${row}`), img = s ? s.img : people[row], iw = s ? s.w : 900, ih = s ? s.h : 260, pw = w * (s ? (row ? 1.42 : 1.66) : row ? 1.12 : 1.24), ph = Math.min(330, (pw * ih) / iw);
     // three pieces of the row jump at different moments, so it never looks like one board
     for (let i = 0; i < 3; i++) {
       const a = Math.abs(Math.sin(t * (4.6 + i * 0.37) + i * 1.9 + row)) * 26 * jump, x = (w - pw) / 2 + (pw * i) / 3;

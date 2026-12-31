@@ -89,15 +89,15 @@ PLAN = {
     'cities-1': dict(panels=(4, 3), cells=[f'city.{i}' for i in range(12)], px=560),
     'cities-2': dict(panels=(4, 3), cells=[f'city.{i}' for i in range(12, 24)], px=560),
     'buttons': dict(grid=(2, 4), cells=['btn.' + c for c in 'coral gold teal cream slate navy wood ice'.split()], px=620),
-    'raccoon-acts': dict(grid=(4, 2), cells=['bare.' + c for c in 'tiptoe look lift dive slide dance_a dance_b sweat'.split()], px=260, body=True, rim=6, like='bare.run_d0'),
-    'ferret-acts': dict(grid=(4, 2), cells=['ferret.' + c for c in 'tiptoe look lift dive slide dance_a dance_b thumb'.split()], px=230, body=True, rim=6, like='ferret.run_d0'),
+    'raccoon-acts': dict(grid=(4, 2), cells=['bare.' + c for c in 'tiptoe look lift dive slide dance_a dance_b sweat'.split()], px=260, body=True, rim=6, u=250.9),
+    'ferret-acts': dict(grid=(4, 2), cells=['ferret.' + c for c in 'tiptoe look lift dive slide dance_a dance_b thumb'.split()], px=230, body=True, rim=6, u=208),
     'guards-acts': dict(grid=(4, 2), cells='bulldog.huh goose.huh owl.huh nutcracker.huh bulldog.sky goose.sky owl.nap nutcracker.sky'.split(), px=290, own=True),
-    'decor-1': dict(grid=(4, 3), cells=[f'decor.{i}' for i in range(12)], px=230),
+    'decor-1': dict(grid=(4, 3), cells=[f'decor.{i}' for i in range(12)], px=230, haze=(10, 11)),
     'decor-2': dict(grid=(4, 3), cells=[f'decor.{i}' for i in range(12, 24)], px=230),
-    'decals': dict(grid=(4, 3), cells=[f'decal.{i}' for i in range(12)], px=300),
+    'decals': dict(grid=(4, 3), cells=[f'decal.{i}' for i in range(12)], px=300, loose=True, haze=(0, 8, 10)),
     'crowd': dict(grid=(1, 2), cells=['crowd.0', 'crowd.1'], px=1300, strip=True),
     'panels': dict(grid=(3, 2), cells='card.back sign.wood ring.brass corner.gold paper.old sign.ribbon'.split(), px=560),
-    'ranks': dict(grid=(5, 2), cells=[f'rank.{i}' for i in range(10)], px=240),
+    'ranks': dict(grid=(5, 2), cells=[f'rank.{i}' for i in range(10)], px=240, haze=(9,)),
 }
 
 
@@ -109,7 +109,7 @@ def find(name):
     return None
 
 
-def split(sheet, cols, rows):
+def split(sheet, cols, rows, loose=False):
     """RGBA sheet -> one RGBA image per cell (or None), plus warnings."""
     a = np.asarray(sheet)[..., 3]
     h, w = a.shape
@@ -150,6 +150,8 @@ def split(sheet, cols, rows):
         if dist < min(cell_w, cell_h) * 0.12:
             owner[i] = owner[best]
     full = np.asarray(Image.fromarray(lab.astype(np.int32)).resize((w, h), Image.NEAREST))
+    if loose:  # a handful of confetti has no biggest piece: everything belongs to the cell it lies in
+        owner = np.clip(mid[:, 0] // cell_h, 0, rows - 1).astype(int) * cols + np.clip(mid[:, 1] // cell_w, 0, cols - 1).astype(int)
     look = np.concatenate([[-1], owner])
     who = look[full]
     rgba = np.asarray(sheet)
@@ -221,6 +223,23 @@ def pictures(img, cols, rows):
     return out, warn + [f'picture {k + 1} is missing' for k, p in enumerate(out) if p is None]
 
 
+def haze(img, cols, rows, k, cold=False):
+    """Powder, snow and glow fade into the backdrop: work out how much purple shines through every pixel and take it out."""
+    w, h = img.size
+    r, c = divmod(k, cols)
+    q = np.asarray(img.convert('RGB').crop((round(c * w / cols), round(r * h / rows), round((c + 1) * w / cols), round((r + 1) * h / rows)))).astype(np.float32)
+    through = np.clip(np.minimum((q[..., 0] - q[..., 1]) / 128, (q[..., 2] - q[..., 1]) / 255), 0, 1)
+    a = np.clip((1 - through - 0.07) / 0.9, 0, 1)
+    rgb = np.clip((q - (1 - a)[..., None] * np.array([128, 0, 255], np.float32)) / np.maximum(a, 0.04)[..., None], 0, 255)
+    rgb[..., 0] = np.minimum(rgb[..., 0], np.maximum(rgb[..., 1] * 1.06 + 6, np.where(a > 0.96, 255, 0)))
+    rgb[..., 2] = np.minimum(rgb[..., 2], np.maximum(rgb[..., 1] * 1.12 + 10, np.where(a > 0.96, 255, 0)))
+    if cold:  # snow, flour and ice are never warmer than white
+        rgb[..., 0] = np.minimum(rgb[..., 0], rgb[..., 1] + 5)
+        rgb[..., 2] = np.minimum(rgb[..., 2], rgb[..., 1] * 1.05 + 8)
+    ys, xs = np.nonzero(a > 0.08)
+    return Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), 'RGBA').crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
 def passing(img, hip):
     """Second step of a walk made from the first: below the hip the two legs swing together under the body."""
     a = np.asarray(img).astype(np.float32)
@@ -265,7 +284,8 @@ def rimmed(img, r):
 
 def store(img, name, manifest, **extra):
     file = name.replace('.', '-') + '.webp'
-    img.save(OUT / file, quality=88, method=4)  # method 6 is 100 times slower with alpha and saves 2 %
+    soft = name.startswith(('boom.', 'fx.'))  # light has no edges to spoil
+    img.save(OUT / file, quality=76 if soft else 82, alpha_quality=60 if soft else 80, method=4)  # method 6 is 100 times slower with alpha and saves 2 %
     al = np.asarray(img)[..., 3].astype(float) if img.mode == 'RGBA' else None
     rec = dict(file=file, w=img.width, h=img.height, **extra)
     if al is not None:
@@ -314,8 +334,10 @@ def install(name):
         sheet, key = cut(img, no_trim=True, max_px=0)
         if np.linalg.norm(key - np.array([128, 0, 255])) > 120:
             notes.append(f'the backdrop is not purple: {key.astype(int).tolist()}')
-        cells, warn = split(sheet, *p['grid'])
+        cells, warn = split(sheet, *p['grid'], p.get('loose'))
         notes += warn
+        for k in p.get('haze', ()):
+            cells[k] = haze(img, *p['grid'], k, p.get('loose'))
         got = [c for c in cells if c]
         if p.get('strip'):  # the row stands on a straight cut
             cells = [c and c.crop((0, 0, c.width, int(c.height * 0.985))) for c in cells]

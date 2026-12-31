@@ -44,7 +44,7 @@ export class Comic extends Screen {
     // the words come one after the other
     const words = this.story.say[i], lines = wrap(g, words, 640, 33, BODY, 700), shown = Math.max(0, at - 0.25) * 34;
     let n = 0;
-    lines.forEach((l, k) => { const part = l.slice(0, Math.max(0, Math.floor(shown - n))); n += l.length; g.save(); g.font = `700 33px ${BODY}`; const w = g.measureText(l).width; g.restore(); if (part) text(g, part, 360 - w / 2, H - 116 + (k - (lines.length - 1) / 2) * 42, 33, { font: BODY, weight: 700, align: 'left', color: CREAM }); });
+    lines.forEach((l, k) => { const part = l.slice(0, Math.max(0, Math.floor(shown - n))); n += l.length; g.save(); g.font = `700 33px ${BODY}`; const w = g.measureText(l).width; g.restore(); if (part) text(g, part, 360 - w / 2, H - 108 + (k - (lines.length - 1) / 2) * 42, 33, { font: BODY, weight: 700, align: 'left', color: CREAM }); });
     for (let k = 0; k < 4; k++) { g.fillStyle = k <= i ? GOLD : 'rgba(255,243,214,.25)'; g.beginPath(); g.arc(40 + k * 26, H - 34, 6, 0, 7); g.fill(); }
     text(g, 'SKIP \u25b8', 650, H - 34, 26, { color: GOLD, alpha: 0.8 });
   }

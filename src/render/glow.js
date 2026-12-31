@@ -40,6 +40,8 @@ export function glint(g, x, y, r, a = 1, rot = 0) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= Math.min(1, a);
   g.translate(x, y); g.drawImage(soft('255,236,180'), -r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
   if (rot) g.rotate(rot);
+  const s = sprite('fx.1');
+  if (s) { g.drawImage(s.img, -r * 1.25, -r * 1.25, r * 2.5, r * 2.5); g.restore(); return; }
   g.fillStyle = '#fffbe8'; g.beginPath();
   for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.12 : i % 4 ? r * 0.72 : r; g.lineTo(Math.cos((i / 8) * TAU) * q, Math.sin((i / 8) * TAU) * q); }
   g.fill(); g.restore();

@@ -4,7 +4,7 @@ import { CARDS, LIVES, cardOf, count, modsOf, tapeOf, newRun, cityDef, cashOf, w
 import { EW, EH, spot, drawEarth } from './render/earth.js';
 import { Screen, menuMusic, stopMenu, tell } from './base.js';
 import { Sparks, Fireworks } from './render/fx.js';
-import { text, panel, paragraph, INK, GOLD, CREAM, CORAL, TEAL, BODY } from './render/ui.js';
+import { text, panel, paragraph, banner, INK, GOLD, CREAM, CORAL, TEAL, BODY } from './render/ui.js';
 import { fit, stamp, sprite } from './assets.js';
 import { play } from './audio/engine.js';
 import { save, store, money } from './save.js';
@@ -167,7 +167,7 @@ export class Tour extends Screen {
     for (let k = 0.05; k <= q; k += 0.05) g.lineTo(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * Math.min(130, 40 + Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35));
     g.stroke(); g.setLineDash([]);
     g.fillStyle = 'rgba(5,8,26,.35)'; g.beginPath(); g.ellipse(x, y, 18, 6, 0, 0, 7); g.fill();
-    raccoon(g, q >= 1 ? 'cheer' : `run_r${Math.floor(t * 9) % 2}`, x, y - hop, 74, { flip: b[0] < a[0], rot: q < 1 ? (b[0] < a[0] ? 1 : -1) * (0.5 - q) * -0.5 : 0 });
+    raccoon(g, q >= 1 ? 'lift' : 'dive', x, y - hop, 84, { flip: b[0] < a[0], rot: q < 1 ? (b[0] < a[0] ? 1 : -1) * (0.5 - q) * -0.5 : 0 });
     g.restore();
     const e = clamp((this.t - 0.9) / 0.35), k = e * (2 - e);
     g.fillStyle = `rgba(8,11,36,${0.82 * k})`; g.fillRect(0, H - 330 * k, 720, 330);
@@ -194,10 +194,10 @@ export class Tour extends Screen {
     text(g, 'HAPPY NEW YEAR,', 360, 60, 34, { color: CREAM, stroke: 9, max: 470 });
     text(g, `${c.name.toUpperCase()}!`, 360, 126 + dy * 0.3, 74, { color: GOLD, stroke: 18, max: 640 });
     const gl = g.createRadialGradient(360, 300 + dy, 10, 360, 300 + dy, 210); gl.addColorStop(0, 'rgba(255,200,90,.6)'); gl.addColorStop(1, 'rgba(255,200,90,0)');
-    rays(g, 360, 300 + dy, 420, t, 0.7 * k); g.fillStyle = gl; g.fillRect(150, 90 + dy, 420, 420);
+    rays(g, 360, 300 + dy, 420, t, 0.7 * k); if (sprite('fx.8')) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * k; g.translate(360, 296 + dy); g.rotate(t * 0.35); g.drawImage(sprite('fx.8').img, -230, -230, 460, 460); g.restore(); } g.fillStyle = gl; g.fillRect(150, 90 + dy, 420, 420);
     { const yy = 292 + dy + Math.sin(t * 2.2) * 5, o = { scale: k, rot: Math.sin(t * 1.6) * 0.05 }; fit(g, `sou.${i}`, 360, yy, 210, 210, o); shine(g, `sou.${i}`, 360, yy, 210, 210, (this.t * 0.6 - 0.4) % 2, o); for (let j = 0; j < 5; j++) glint(g, 360 + Math.cos(j * 1.9) * 106, yy + Math.sin(j * 1.9) * 88, 26, Math.sin(t * 1.8 + j * 1.4) * 3 - 1.8, t * 0.4); }
-    text(g, c.loot, 360, 426 + dy, 34, { stroke: 9, max: 640 });
-    text(g, `+${money(cashOf(i, mask))}`, 360, 470 + dy, 32, { color: GOLD, stroke: 8 });
+    banner(g, c.loot, 360, 422 + dy, 500, 33);
+    text(g, `+${money(cashOf(i, mask))}`, 360, 478 + dy, 32, { color: GOLD, stroke: 8 });
     if (mask === 7) { g.save(); g.translate(600, 214 + dy); g.rotate(0.14); text(g, 'CLEAN SWEEP', 0, 0, 30, { color: TEAL, stroke: 9 }); text(g, '+3s of film', 0, 32, 23, { stroke: 7 }); g.restore(); }
     if (mask & 2) { g.save(); g.translate(120, 214 + dy); g.rotate(-0.14); fit(g, 'dev.gift', 0, -32, 58, 58); text(g, 'EXTRA CARD', 0, 14, 26, { color: CORAL, stroke: 8 }); g.restore(); }
     text(g, this.taken ? this.taken.name.toUpperCase() : 'PICK A CARD', 360, 534 + dy, 40, { color: CREAM, stroke: 11 });
@@ -257,9 +257,9 @@ export class Tour extends Screen {
     text(g, String(n), 360, 218 + dy, 190, { color: GOLD, stroke: 34 });
     text(g, `of 24 midnights stolen`, 360, 336 + dy, 38, { stroke: 10 });
     text(g, run.record && run.i ? 'NEW BEST!' : `Best night: ${save.tourBest || 0}`, 360, 388 + dy, 30, { color: run.record && run.i ? TEAL : '#a9c3e6', stroke: 8 });
-    raccoon(g, all ? 'cheer' : 'panic', 150, 690 + dy * 2 - Math.abs(Math.sin(t * (all ? 6 : 2))) * (all ? 18 : 3), 230);
-    if (!all) stamp(g, 'bulldog.alert', 585, 690 + dy * 2, 215, { flip: true }); else stamp(g, 'ferret.cheer', 585, 690 + dy * 2 - Math.abs(Math.sin(t * 6 + 1)) * 18, 190);
-    if (run.cash) text(g, `+${money(run.cash)}`, 360, 560 + dy * 2, 46, { color: GOLD, stroke: 12, max: 250 }); if (run.cash) text(g, 'for hats', 360, 604 + dy * 2, 24, { font: BODY, weight: 600, stroke: 6 });
+    raccoon(g, all ? `dance_${Math.floor((t * 6) / Math.PI) % 2 ? 'a' : 'b'}` : 'panic', all ? 132 : 150, 690 + dy * 2 - Math.abs(Math.sin(t * (all ? 6 : 2))) * (all ? 18 : 3), 230);
+    if (!all) stamp(g, 'bulldog.alert', 585, 690 + dy * 2, 215, { flip: true }); else stamp(g, sprite('ferret.dance_a') ? `ferret.dance_${Math.floor((t * 6 + 1) / Math.PI) % 2 ? 'b' : 'a'}` : 'ferret.cheer', 585, 690 + dy * 2 - Math.abs(Math.sin(t * 6 + 1)) * 18, 190);
+    if (run.cash) text(g, `+${money(run.cash)}`, 360, 560 + dy * 2, 46, { color: GOLD, stroke: 12, max: 216 }); if (run.cash) text(g, 'for hats', 360, 604 + dy * 2, 24, { font: BODY, weight: 600, stroke: 6 });
     const per = 8, y0 = 780 + dy * 3;
     for (let k = 0; k < 24; k++) {
       const cx = 72 + (k % per) * 82, cy = y0 + Math.floor(k / per) * 88, got = k < run.i, a = clamp((this.t - 0.5 - k * 0.05) / 0.2);

@@ -55,6 +55,35 @@ export function panel(g, x, y, w, h, r = 26, fill = CREAM, edge = INK, line = 7)
   if (h > 70) { const o = line / 2 + 2.5; g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.8; g.beginPath(); g.roundRect(x + o, y + o, w - o * 2, h - o * 2, Math.max(2, r - o)); g.stroke(); }
 }
 
+// golden corners with holly: big ones above, smaller ones below
+export function corners(g, x, y, w, h, a, b = a) {
+  const s = sprite('corner.gold');
+  if (!s) return;
+  for (const [i, size] of [a, a, b, b].entries()) { g.save(); g.translate(x + (i % 2 ? w + 7 : -7), y + (i > 1 ? h + 7 : -7)); g.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1); g.drawImage(s.img, 0, 0, size, size); g.restore(); }
+}
+
+// a wooden board on two chains with the name of the room; without the painting only the name
+export function board(g, str, t, size = 46, w = 430, y = 60) {
+  const s = sprite('sign.wood');
+  g.save(); g.translate(360, y - 130); g.rotate(Math.sin(t * 1.1) * 0.012); g.translate(-360, 130 - y);
+  if (s) {
+    // the chains and the snow keep their shape, of the four planks two are enough
+    const k = w / s.w, chain = s.h * 0.36, wood = s.h * 0.4, h = 104, top = y - h / 2 + 2;
+    glow(g, '5,8,34', 360, y + h / 2, w * 0.56, 0.55, 40);
+    g.drawImage(s.img, 0, s.h - wood, s.w, wood, 360 - w / 2, top + h * 0.12, w, h * 0.88);
+    g.drawImage(s.img, 0, 0, s.w, chain + s.h * 0.2, 360 - w / 2, top - chain * k + 2, w, (chain + s.h * 0.2) * k);
+  }
+  text(g, str, 360, y + (s ? 6 : 0), size, { color: GOLD, stroke: 13, max: s ? w - 56 : 470 });
+  g.restore();
+}
+
+// a red ribbon with something short written on it
+export function banner(g, str, x, y, w, size, color = CREAM) {
+  const s = sprite('sign.ribbon');
+  if (s) g.drawImage(s.img, x - w / 2, y - w * 0.12, w, w * 0.26);
+  text(g, str, x, y, size, { color, stroke: size * 0.26, max: w * 0.66 });
+}
+
 // where the mouse is, so that buttons can answer before they are pressed
 export const pointer = { x: -1, y: -1 };
 

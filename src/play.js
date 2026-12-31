@@ -9,11 +9,11 @@ import { Scene, drawLine, drawTrack, heading } from './render/scene.js';
 import { Sparks } from './render/fx.js';
 import { bloom, vignette, rush, glow, glint, shine } from './render/glow.js';
 import { drawPlace, placeOf, rays } from './render/sky.js';
-import { text, digits, panel, pill, paragraph, Buttons, INK, GOLD, CREAM, CORAL, TEAL } from './render/ui.js';
+import { text, digits, panel, pill, paragraph, corners, Buttons, INK, GOLD, CREAM, CORAL, TEAL } from './render/ui.js';
 import { fit, stamp, sprite } from './assets.js';
 import { play, events, scrubNotes, tapeNoise } from './audio/engine.js';
 import { save, store, chapterOf } from './save.js';
-import { raccoon } from './shop.js';
+import { raccoon, canAct } from './shop.js';
 import { hearts } from './tour.js';
 import { line, bubble } from './chat.js';
 import { styleOf } from './feats.js';
@@ -255,7 +255,7 @@ export class Play {
       this.look(this.tapeFrom + (this.tapeTo - this.tapeFrom) * e);
       this.tape = 1;
       if (q >= 1) { this.phase = 'plan'; this.t = 0; this.rewound = true; this.labels(); }
-    } else if (this.phase === 'away' && this.t > 1.05) {
+    } else if (this.phase === 'away' && this.t > 1.45) {
       if (this.tour) this.app.go('tour', { won: { mask: p.now.loot, st: styleOf(p.hist.slice(0, p.cur + 1)) } });
       else if (this.duel?.mode === 'test') this.app.go('duel', { def: this.def, duel: this.duel, hist: p.hist.slice(0, p.cur + 1) });
       else this.app.go('replay', { def: this.def, duel: this.duel, live: this.live, hist: p.hist.slice(0, p.cur + 1), lines: p.lines });
@@ -287,7 +287,7 @@ export class Play {
       if (p.jumped) {
         // the finger keeps its distance to him when he comes out of the other end of a tube
         for (const f of this.fingers.values()) if (f.role === 'draw') { f.hx += p.jumped[0]; f.hy += p.jumped[1]; f.tx = f.ty = undefined; }
-        p.jumped = null; this.app.shake = 0.3;
+        p.jumped = null; this.app.shake = 0.3; this.fx.dust(s.x, s.y + 8, 72);
       }
       for (const e of st.ev) {
         if (e === 'lever' || e === 'tube' || e === 'pop') this.fx.ring(s.x, s.y, '#5fd6c4', 110);
@@ -309,7 +309,7 @@ export class Play {
     const s = this.plan.now;
     if (s.status !== 'escaped') return this.trouble();
     this.phase = 'away'; this.t = 0; this.fingers.clear();
-    this.fx.burst(this.L.exit.x, this.L.exit.y, 30, { speed: 300 }); this.fx.ring(this.L.exit.x, this.L.exit.y, '#ffd166', 170); this.fx.confetti(W, 70);
+    this.fx.burst(this.L.exit.x, this.L.exit.y, 30, { speed: 300 }); this.fx.ring(this.L.exit.x, this.L.exit.y, '#ffd166', 170); this.fx.dust(this.L.exit.x, this.L.exit.y + 6, 96, 0.36); this.fx.confetti(W, 70);
   }
 
   trouble(quiet) {
@@ -344,8 +344,9 @@ export class Play {
     this.scene.draw(g, {
       s, p: null, f: 0, time, dir: heading(plan.hist, plan.cur), moving: moving && !(pip && !this.moved(0)),
       pdir: L.duo ? heading(plan.hist, plan.cur, true) : null, pmoving: moving && (pip || this.moved(1)),
-      alarm: this.phase === 'trouble', hole: this.phase === 'away' && this.t > 0.3, lights: s.status === 'late' && this.phase === 'trouble' ? 1 : 0,
+      alarm: this.phase === 'trouble', hole: this.phase === 'away' && (canAct() || this.t > 0.3), dive: this.phase === 'away' ? this.t / 0.5 : 0, diver: plan.who ? 'ferret' : 'raccoon', lights: s.status === 'late' && this.phase === 'trouble' ? 1 : 0,
     });
+    if (bad && s.by?.laser !== undefined && sprite('fx.11')) { const z = s.by.pip ? s.p : s, k = Math.floor(this.t * 16); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - this.t * 0.7); g.translate(z.x, z.y - 26); glow(g, '140,190,255', 0, 0, 120, 0.8); g.rotate((k * Math.PI) / 2 + (k % 3) * 0.3); g.scale(k % 2 ? 1 : -1, 1); g.drawImage(sprite('fx.11').img, -84, -84, 168, 168); g.restore(); }
     if (L.duo) drawTrack(g, plan.lines[1 - plan.who], plan.who ? '#ffc94d' : '#5fd6c4', plan.cur);
     drawLine(g, plan.hist, plan.cur, time, pip);
     if (this.show) this.drawHint(g, time);
@@ -375,12 +376,13 @@ export class Play {
       if (this.live && !this.going) this.shout(g, 'LIVE!', CORAL);
       if (this.cry) { g.save(); g.globalAlpha = Math.min(1, (1.3 - this.cry.t) * 3); this.shout(g, this.cry.str, this.cry.color, this.cry.t); g.restore(); }
     }
+    if (this.phase === 'trouble' && this.t < 0.5 && sprite('fx.10')) { const k = this.t / 0.5, z = 420 + 620 * (1 - (1 - k) ** 3); g.save(); g.globalAlpha = 0.6 * (1 - k); g.translate(360, this.top + 420); g.rotate(-0.1 + k * 0.12); g.drawImage(sprite('fx.10').img, -z / 2, -z / 2, z, z); g.restore(); }
     if (this.phase === 'trouble') this.shout(g, s.status === 'late' ? 'TIME\u2019S UP!' : s.by?.laser !== undefined ? 'ZAPPED!' : s.by?.pip ? 'PIP SPOTTED!' : 'SPOTTED!', CORAL);
     if (this.phase === 'away') {
-      const k = Math.min(1, Math.max(0, this.t - 0.12) / 0.3);
+      const k = Math.min(1, Math.max(0, this.t - 0.42) / 0.26);
       if (k) { g.save(); g.globalAlpha = k; rays(g, 360, this.top + 660, 620, time, 0.5); glow(g, '255,205,110', 360, this.top + 660, 330, 0.6); g.restore(); }
       if (k && L.duo) stamp(g, sprite('ferret.thumb') ? 'ferret.thumb' : 'ferret.cheer', 540, this.top + 806 - Math.abs(Math.sin(this.t * 9 + 1)) * 20, 220 * k * (2 - k));
-      if (k) raccoon(g, 'cheer', L.duo ? 290 : 360, this.top + 800 - Math.abs(Math.sin(this.t * 9)) * 16, 300 * k * (2 - k));
+      if (k) raccoon(g, `dance_${Math.floor((this.t * 9) / Math.PI) % 2 ? 'a' : 'b'}`, L.duo ? 290 : 360, this.top + 806 - Math.abs(Math.sin(this.t * 9)) * 26, 290 * k * (2 - k));
       this.shout(g, 'GOT AWAY!', GOLD);
     }
     if (this.phase === 'card') this.card(g, time);
@@ -481,8 +483,8 @@ export class Play {
     const sec = Math.ceil(left); if (sec !== this.sec) { this.sec = sec; this.secT = time; }
     const beat = (low && this.still < 0.1 ? 1 + 0.08 * Math.max(0, Math.sin(time * 18)) : 1) * (1 + 0.16 * Math.exp(-(time - this.secT) * 9));
     glow(g, low ? '255,70,50' : '255,180,70', 330, y, 150, low ? 0.4 : 0.16, 62);
-    text(g, this.live ? `TAKE ${this.takes}` : this.def.date[0], 150, y - 15, 24, { color: this.live ? CORAL : '#a9c3e6', max: 116 });
-    text(g, this.def.date[1], 150, y + 13, 32, { color: CREAM });
+    text(g, this.live ? `TAKE ${this.takes}` : this.def.date[0], 154, y - 15, 24, { color: this.live ? CORAL : '#a9c3e6', max: 104 });
+    text(g, this.def.date[1], 154, y + 13, 32, { color: CREAM, max: 108 });
     g.save(); g.translate(330, y); g.scale(beat, beat);
     digits(g, left.toFixed(1), 0, 2, left > 9.94 ? 74 : 82, { color: low ? CORAL : GOLD, stroke: 14 });
     g.restore();
@@ -495,6 +497,7 @@ export class Play {
       g.fillStyle = '#080c26'; g.beginPath(); g.arc(0, 1.5, 32, 0, 7); g.fill();
       g.fillStyle = q; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill();
       const l = g.createLinearGradient(0, -29, 0, 29); l.addColorStop(0, got ? '#fffbe0' : '#e9c677'); l.addColorStop(1, got ? '#e0922c' : '#7a5220'); g.strokeStyle = l; g.lineWidth = 4; g.stroke();
+      if (sprite('ring.brass')) fit(g, 'ring.brass', 0, 0, 66, 66, { alpha: got ? 1 : 0.72 });
       fit(g, o.kind === 'treasure' ? this.scene.prize : `dev.${o.kind}`, 0, 0, 42, 42, { alpha: got ? 1 : 0.4 });
       g.restore();
       if (got) glint(g, x + 14, y - 15, 13, Math.sin(time * 1.6 + i * 1.7) * 3 - 2);
@@ -572,6 +575,7 @@ export class Play {
     if (b) { fit(g, this.scene.prize, 360, yy, 142, 142, { scale: back, rot: Math.sin(time * 1.7) * 0.05 }); shine(g, this.scene.prize, 360, yy, 142, 142, (this.t * 0.6 - 0.4) % 1.8); }
     text(g, d.loot, 360, y + 496, 40, { color: INK, max: 490 });
     paragraph(g, this.live ? 'Ten real seconds, one take. Just the treasure is enough.' : d.tip, 360, y + 538, 460, 25, { color: '#5b4636' });
+    corners(g, 90, y, 540, 660, 122, 84);
     text(g, 'TAP TO START', 360, y + 624, 32, { color: CORAL, alpha: 0.65 + 0.35 * Math.sin(time * 5) });
   }
 

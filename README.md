@@ -21,6 +21,7 @@ Twelve heists, from a donut in 2015 to New Year's Eve itself in 2026. Then midni
 - **Two thieves, one ten seconds**: draw the raccoon, rewind, draw Pip the ferret.
 - **A hideout** where everything you stole stands on a shelf, 32 feats, ten ranks and your own WANTED poster.
 - **Twelve hats** to spend the loot on.
+- **A little comic** before the first job and between the chapters.
 - **Save the replay** as a video clip, with its music.
 
 ![Two thieves in one bank, the tour of 24 midnights, the samba in Rio, the building site and the morning paper](docs/screens.jpg)

@@ -335,7 +335,7 @@ export class Play {
     g.save();
     g.translate(0, this.top);
     g.beginPath(); g.rect(0, 0, W, H); g.clip();
-    const moving = this.still < 0.09, bad = this.phase === 'trouble';
+    const moving = this.still < 0.09 || (this.tape > 0.05 && this.phase !== 'trouble'), bad = this.phase === 'trouble';
     // caught: the camera jumps closer to the two who just met
     if (bad) {
       const by = s.by?.guard !== undefined ? s.g[s.by.guard] : s, k = Math.min(1, this.t / 0.12), z = 1 + 0.16 * k * (2 - k) + Math.min(0.05, this.t * 0.03), who = s.by?.pip ? s.p : s;
